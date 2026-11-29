@@ -64,7 +64,9 @@ NSUM 服务端由 MCDR 插件驱动（独立仓库），负责在服务器上安
 | proxy | velocity / bungeecord / waterfall |
 | geyser | geyser |
 
-> 仅 `branchType=server` 的分支允许安装插件服核心。\n\n> **0.5.1 兼容修正**：旧包若 `core` 为 `vanilla` 但 `modloader` 是 `neoforge`/`forge`/`fabric`/`quilt`，bridge 会按加载器修正核心并写回 `instance.json`；MCDR `start_command` 仍是模板 `echo Hello world from MCDReforged` 时自动改写为实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`）。
+> 仅 `branchType=server` 的分支允许安装插件服核心。
+
+> **0.5.1 兼容修正**：旧包若 `core` 为 `vanilla` 但 `modloader` 是 `neoforge`/`forge`/`fabric`/`quilt`，bridge 会按加载器修正核心并写回 `instance.json`；MCDR `start_command` 仍是模板 `echo Hello world from MCDReforged` 时自动改写为实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`）。
 
 ## 流程
 
