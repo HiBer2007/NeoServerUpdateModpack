@@ -43,7 +43,7 @@ NeoWorkspaceEditor.exe info file branches/base/config/x.json --repo <repository>
 ### Branches
 
 ```powershell
-# Create; parent optional; server branches require --core
+# Create: parent optional; for server branches --core is inferred from the parent/workspace modloader when omitted
 NeoWorkspaceEditor.exe exec branch-add --name client --parent base --type client --repo <repository>
 NeoWorkspaceEditor.exe exec branch-add --name server --type server --core paper --repo <repository>
 
