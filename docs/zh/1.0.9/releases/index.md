@@ -1,0 +1,66 @@
+---
+title: 版本说明
+description: NSUM 各版本的主要变化与发布链接。
+lang: zh
+status: complete
+updated: 2026-11-29
+---
+
+# 版本说明
+
+完整发布记录见 [GitHub Releases](https://github.com/HiBer2007/NeoServerUpdateModpack/releases)。
+
+## 1.0.9（2026-11-29）
+
+- **Linux HTTPS 修复**：Linux Runtime 现在打包 `libqopensslbackend.so` 所需的 `libssl.so.3` 与 OpenSSL `ossl-modules`，并设置 `OPENSSL_MODULES`；不再退化为 `cert-only`，指针 mod 可正常通过 HTTPS 下载；
+- **同步失败不再静默**：任一指针对文件下载/落盘失败时 `exec build` 返回非 0，`N/S files synced, N failed` 不再报 0；bridge 会中止同步并阻止服务端带着缺失 mod 启动；
+- **配套 nsum-bridge-mcdr 0.5.3**：NeoForge libraries 优先 BMCLAPI（并保留 ForgeCDN/官方回退），安装器内嵌 URL 自动改写，`_run` 增加超时；MCDR 配置改用 `modify_mcdr_config` 直接写入；
+
+## 1.0.8（2026-11-29）
+
+- **修复服务端核心被导出为 vanilla**：`workspace.json` 分支 `core: vanilla` 但加载器为 `neoforge`/`forge`/`fabric`/`quilt` 时，加载/导出按加载器归一化；Editor CLI 新建/修改服务端分支未给 `--core` 时从 parent/workspace 推断；`.nsumpack` 的 `core` 现在正确写为 `neoforge` 等；
+- **配套 nsum-bridge-mcdr 0.5.2**：旧包 `core: vanilla` + NeoForge 加载器会自动修正核心并写回 `.NSUM/instance.json`，不再安装原版 `server.jar`；同步后若 MCDR `start_command` 仍是模板，会写入实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`），自定义命令不覆盖；安装器优先使用 `.nsum/cache`，官方下载失败回退镜像/缓存；同步后刷新 `sourceCommit`；
+- **Linux 纯 CLI 正式发布**：`NSUM_Runtime_1.0.8_linux-x86_64.tar.gz`，无 GUI/Editor/HCI，内置 Qt 运行库；仅需系统 `git`；
+- Windows Runtime/CLI/Installer 与 Linux tar 同步重建，包含上述修复；
+- 格式不变：`pack_format 3` / `workspace.json 1.1`；完整版本 `1.0.8.0.1.14`。
+## 1.0.7（2026-11-28）
+
+- **仓库地址自动选优**：多地址时逐地址 `git ls-remote` 探测（bridge 并行），优先使用延迟最低的地址（bridge 与运行时 CLI）；
+- **超时自动切换**：每个地址独立超时（默认 8s 探测 / 120s 克隆 / 300s 同步），超时或失败自动尝试下一个；
+- **手动指定**：`--repo-preference auto|ssh|https|http|manual`（运行时），bridge 支持 `.hmcl/nsum/repo.properties` 的 `preference=auto|ssh|https|http|manual|<URL>`；编辑器主地址下拉与直接输入 URL 仍可手动指定；
+- 主程序仓库页新增「地址优先级」下拉（自动最快 / 优先 SSH / 优先 HTTPS / 优先 HTTP），克隆 60s 超时后自动切换；
+- 配套 **MCDR 服务端插件 0.5.0**：支持 `.nsumpack` 导入（pack_format 2/3、`repository.urls`、`embedded` 缓存）、`!!nsum` 命令，以及 NeoForge/Velocity 服务端更新；`repo_preference` / `repo_timeout_seconds` 透传 Runtime。
+
+## 1.0.6（2026-11-28）
+
+- **多仓库地址**：`workspace.json` 升级为 `version: 1.1`，新增 `git.remotes[]`（SSH/HTTPS/HTTP，主地址排第一）；`.nsumpack` 升级为 `pack_format` / `schema` **3**，新增 `repository.urls[]`，旧 `url` 继续写入；
+- **SSH 密钥管理**：主程序仓库输入框右侧「SSH 密钥...」、编辑器 Git 菜单、两端 `exec git-ssh-key`（list/generate/public-key/test/configure）；自动注入 `GIT_SSH_COMMAND`，修复内置 MinGit 无 SSH 配置导致的 300 秒克隆超时；
+- **仓库地址管理**：`exec repo-remotes` 维护三种地址；编辑器「仓库设置」支持 SSH/HTTPS/HTTP 三个输入框与主地址选择；
+- **系统 Git 优先**：`install.conf` 的 `use_system_git=true` 现在真正跳过内置 Git；
+- 配套 bridge `0.4.5.17`：按 `repository.urls` 顺序探测/回退，已有检出用 `git remote set-url` 复用目录。
+
+## 1.0.5（2026-11-27）
+
+- 编辑器 CLI：`info` / `exec` / `help`，含内置 Git 命令，供 AI/脚本操作仓库；
+- `.nsumpack` 改为清单型 `pack_format 2`：默认只含 `nsum.index.json`，附带文件需 `--embed-patterns` 显式声明并登记来源提交；
+- 配套 bridge `0.4.4.17`：按 `embedded[]` 安装并以 SHA-256 缓存；
+- 文档体系重构（四板块、中英双语、Nextra-ready）。
+
+## 1.0.4（2026-11-26）
+
+- 运行时与 HIC 的依赖下载支持多线程 Range（失败回退单流）；
+- bridge 并行下载器。
+
+## 1.0.3
+
+- 修复中文路径导致的崩溃（UTF-8 argv/路径全链路）；
+- 内置 Git 定位与自动更新完善。
+
+## 更早版本
+
+见 GitHub Releases 页面与对应 tag。
+
+## 相关
+
+- [更新](../user/updates.md)
+- [发布流程](../developer/release.md)

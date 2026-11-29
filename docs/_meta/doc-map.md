@@ -8,12 +8,12 @@
 | 路径 | audience | 状态 | 负责人 |
 |---|---|---|---|
 | `docs/zh/index.md` / `docs/en/index.md` | all | complete | docs |
-| `docs/{zh,en}/1.0.8/` | all | complete | docs |
+| `docs/{zh,en}/1.0.9/` | all | complete | docs |
 | `docs/{zh,en}/1.0.5/` | all | complete（冻结） | docs |
-| `1.0.8/user/` | player | complete | docs-user |
-| `1.0.8/pack-author/` | pack author | complete | docs-pack |
-| `1.0.8/developer/` | developer | complete | docs-dev |
-| `1.0.8/extensions/` | all | complete | docs-ext |
+| `1.0.9/user/` | player | complete | docs-user |
+| `1.0.9/pack-author/` | pack author | complete | docs-pack |
+| `1.0.9/developer/` | developer | complete | docs-dev |
+| `1.0.9/extensions/` | all | complete | docs-ext |
 
 ## 板块 1 · user
 

@@ -97,6 +97,8 @@ private:
 
     BuildProgress progress_;
 
+    int downloadFailures_ = 0;
+
     std::unordered_map<std::string, std::string> mergedFileManifest_;
     std::unordered_map<std::string, NeoCore::PointerInfo> mergedPointerFiles_;
 

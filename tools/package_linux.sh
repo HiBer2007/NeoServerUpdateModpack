@@ -70,11 +70,30 @@ while IFS= read -r -d '' plugin; do
     process "$plugin"
 done < <(find "$STAGE/parsers" "$STAGE/pointers" "$STAGE/exporters" "$STAGE/plugins" -type f -name '*.so' -print0)
 
+# Qt's OpenSSL TLS backend dlopen()s libssl/libcrypto, so ldd does not list
+# them. Bundle them explicitly or Qt silently falls back to "cert-only".
+for pattern in 'libssl.so.*' 'libcrypto.so.*'; do
+    for path in /usr/lib/x86_64-linux-gnu/$pattern; do
+        [[ -f "$path" && ! -L "$path" ]] || continue
+        cp -L "$path" "$STAGE/lib/$(basename "$path")"
+    done
+done
+if [[ -d /usr/lib/x86_64-linux-gnu/ossl-modules ]]; then
+    mkdir -p "$STAGE/lib/ossl-modules"
+    cp -aL /usr/lib/x86_64-linux-gnu/ossl-modules/. "$STAGE/lib/ossl-modules/" 2>/dev/null || true
+fi
+
+if [[ ! -f "$STAGE/plugins/tls/libqopensslbackend.so" || ! -f "$STAGE/lib/libssl.so.3" ]]; then
+    echo "missing Qt OpenSSL TLS backend or libssl.so.3; package would only support cert-only" >&2
+    exit 1
+fi
+
 cat > "$STAGE/nsum" <<'EOF'
 #!/bin/sh
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export LD_LIBRARY_PATH="$DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QT_PLUGIN_PATH="$DIR/plugins"
+[ -d "$DIR/lib/ossl-modules" ] && export OPENSSL_MODULES="$DIR/lib/ossl-modules"
 exec "$DIR/NeoServerUpdateModpack" "$@"
 EOF
 chmod +x "$STAGE/nsum" "$STAGE/NeoServerUpdateModpack"

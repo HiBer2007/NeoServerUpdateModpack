@@ -208,6 +208,7 @@ BuildResult BuildEngine::build(const std::string& branchName,
     BuildResult result;
     result.outputDir = outputDir_;
     result.success = false;
+    downloadFailures_ = 0;
 
     currentBranch_ = branchName;
     loadBranchConfig(branchName);
@@ -260,6 +261,16 @@ BuildResult BuildEngine::build(const std::string& branchName,
         if (!stepProcessFiles(branchName)) {
             result.errorMessage = "文件处理失败";
             result.warnings.push_back("File processing failed");
+            return result;
+        }
+        if (downloadFailures_ > 0) {
+            result.failedFiles += downloadFailures_;
+            result.totalFiles = result.syncedFiles + result.failedFiles;
+            result.success = false;
+            result.errorMessage = std::to_string(downloadFailures_)
+                + " file(s) failed to download";
+            result.warnings.push_back(result.errorMessage);
+            CLogger::Error("Build aborted: {} download/place failure(s)", downloadFailures_);
             return result;
         }
         if (cancelled()) {
@@ -543,6 +554,10 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
                                     CLogger::Info("Cached copy: {} -> {}", ptr.sha256, stem);
                                     std::error_code rmEc;
                                     fs::remove(pfile, rmEc);
+                                } else {
+                                    ++downloadFailures_;
+                                    CLogger::Error("Cached copy failed for {} -> {}: {}",
+                                        ptr.sha256, stem, ec.message());
                                 }
                                 continue;
                             } else {
@@ -568,8 +583,13 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
                             CLogger::Info("Downloaded and placed: {}", stem);
                             std::error_code rmEc;
                             fs::remove(pfile, rmEc);
+                        } else {
+                            ++downloadFailures_;
+                            CLogger::Error("Failed to place downloaded {} -> {}: {}",
+                                ptr.sha256, stem, ec.message());
                         }
                     } else {
+                        ++downloadFailures_;
                         CLogger::Error("Download failed for {}: {}", ptr.sha256, dlResult.errorMessage);
                     }
                 } catch (const nlohmann::json::exception& je) {
@@ -585,6 +605,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
             const auto& ptr = mergedPointerFiles_.at(sha);
             auto dlResult = downloader_->download(ptr, cacheDir_, nullptr, nullptr);
             if (!dlResult.success) {
+                ++downloadFailures_;
                 CLogger::Error("Download failed for {} -> {}: {}",
                     sha, rel, dlResult.errorMessage);
                 continue;
@@ -598,6 +619,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
             if (!ec) {
                 CLogger::Info("Pointer placed: {} -> {}", sha, rel);
             } else {
+                ++downloadFailures_;
                 CLogger::Error("Failed to place {}: {}", rel, ec.message());
             }
         }
