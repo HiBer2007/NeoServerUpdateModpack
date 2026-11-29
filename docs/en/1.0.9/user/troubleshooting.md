@@ -55,6 +55,18 @@ Fix:
 | `SHA-256 hash mismatch` | Corrupted/tampered download | Delete the cached file and retry |
 | `Download failed` | Network/invalid URL | Check the URL and network |
 
+
+### Linux: TLS initialization failed (fixed in 1.0.9)
+
+If the log contains:
+
+```text
+qt.network.ssl: The backend "cert-only" does not support QSslSocket
+TLS initialization failed
+```
+
+the runtime was missing OpenSSL or the Qt TLS plugin. Since 1.0.9 the Linux archive contains `plugins/tls/libqopensslbackend.so`, `libssl.so.3`, `libcrypto.so.3`, and `lib/ossl-modules/`; start it with the bundled `./nsum` (it sets `QT_PLUGIN_PATH`, `LD_LIBRARY_PATH`, and `OPENSSL_MODULES`) instead of copying the binary elsewhere.
+
 ## Symptom 3: branch checkout fails
 
 **Log keywords**: `pathspec ... did not match`, `checkout failed`.

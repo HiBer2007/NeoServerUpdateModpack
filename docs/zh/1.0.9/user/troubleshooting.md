@@ -54,6 +54,18 @@ flowchart TD
 | `SHA-256 hash mismatch` | 下载内容损坏/被篡改 | 删除缓存文件重试 |
 | `Download failed` | 网络/URL 失效 | 检查 URL 与网络 |
 
+
+### Linux：TLS 初始化失败（1.0.9 已修复）
+
+若日志出现：
+
+```text
+qt.network.ssl: The backend "cert-only" does not support QSslSocket
+TLS initialization failed
+```
+
+说明 Runtime 包缺少 OpenSSL 运行库或 Qt TLS 插件。1.0.9 起 Linux 包已包含 `plugins/tls/libqopensslbackend.so`、`libssl.so.3`、`libcrypto.so.3` 与 `lib/ossl-modules/`；请确认通过包内 `./nsum` 启动（它会设置 `QT_PLUGIN_PATH` / `LD_LIBRARY_PATH` / `OPENSSL_MODULES`），不要把二进制单独复制到其他目录。
+
 ## 症状三：分支切换失败
 
 **日志关键字**：`pathspec ... did not match`、`checkout failed`。
