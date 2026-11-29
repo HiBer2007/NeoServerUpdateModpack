@@ -22,6 +22,19 @@ MCDR's `config.yml` must set `handler` per core:
 | bungeecord / waterfall | `bungeecord` |
 
 The plugin rewrites this field when installing/switching cores.
+## Automatic `start_command` (0.5.1+)
+
+After a successful sync the bridge checks `start_command`; if it is still the MCDR template `echo Hello world from MCDReforged` (or empty), it writes the command matching the actual core:
+
+| Core | start_command |
+|---|---|
+| vanilla / paper / spigot / purpur / folia / mohist / arclight | `java -jar server.jar nogui` |
+| fabric | `java -jar fabric-server-launch.jar nogui` |
+| quilt | `java -jar quilt-server-launch.jar nogui` |
+| neoforge / forge (`run.sh` present) | `bash run.sh nogui` |
+| velocity / bungeecord / waterfall | `java -jar server.jar` |
+
+A customized `start_command` is never overwritten; clear it to let the bridge regenerate. The configured `java` path is used (quoted when it contains spaces).
 
 ## Other keys
 
