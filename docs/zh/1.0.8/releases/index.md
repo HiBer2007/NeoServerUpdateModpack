@@ -13,7 +13,7 @@ updated: 2026-11-29
 ## 1.0.8（2026-11-29）
 
 - **修复服务端核心被导出为 vanilla**：`workspace.json` 分支 `core: vanilla` 但加载器为 `neoforge`/`forge`/`fabric`/`quilt` 时，加载/导出按加载器归一化；Editor CLI 新建/修改服务端分支未给 `--core` 时从 parent/workspace 推断；`.nsumpack` 的 `core` 现在正确写为 `neoforge` 等；
-- **配套 nsum-bridge-mcdr 0.5.1**：旧包 `core: vanilla` + NeoForge 加载器会自动修正核心并写回 `.NSUM/instance.json`，不再安装原版 `server.jar`；同步后若 MCDR `start_command` 仍是模板，会写入实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`），自定义命令不覆盖；
+- **配套 nsum-bridge-mcdr 0.5.2**：旧包 `core: vanilla` + NeoForge 加载器会自动修正核心并写回 `.NSUM/instance.json`，不再安装原版 `server.jar`；同步后若 MCDR `start_command` 仍是模板，会写入实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`），自定义命令不覆盖；安装器优先使用 `.nsum/cache`，官方下载失败回退镜像/缓存；同步后刷新 `sourceCommit`；
 - **Linux 纯 CLI 正式发布**：`NSUM_Runtime_1.0.8_linux-x86_64.tar.gz`，无 GUI/Editor/HCI，内置 Qt 运行库；仅需系统 `git`；
 - Windows Runtime/CLI/Installer 与 Linux tar 同步重建，包含上述修复；
 - 格式不变：`pack_format 3` / `workspace.json 1.1`；完整版本 `1.0.8.0.1.14`。

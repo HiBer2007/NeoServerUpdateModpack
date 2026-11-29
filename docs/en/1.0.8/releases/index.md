@@ -14,7 +14,7 @@ Full release history: [GitHub Releases](https://github.com/HiBer2007/NeoServerUp
 ## 1.0.8 (2026-11-29)
 
 - **Fixed server core exported as vanilla**: when a `workspace.json` branch has `core: vanilla` but a `neoforge`/`forge`/`fabric`/`quilt` loader, loading/export normalizes the core from the loader; Editor CLI infers `--core` for server branches from the parent/workspace modloader; `.nsumpack` now writes `neoforge` etc.;
-- **nsum-bridge-mcdr 0.5.1**: legacy packs with `core: vanilla` and a NeoForge loader correct the core and write it back to `.NSUM/instance.json` (no vanilla `server.jar`); after sync a template MCDR `start_command` is replaced with the real launch command (Forge/NeoForge prefer `bash run.sh nogui`), while custom commands are preserved;
+- **nsum-bridge-mcdr 0.5.2**: legacy packs with `core: vanilla` and a NeoForge loader correct the core and write it back to `.NSUM/instance.json` (no vanilla `server.jar`); after sync a template MCDR `start_command` is replaced with the real launch command (Forge/NeoForge prefer `bash run.sh nogui`), while custom commands are preserved; installers prefer `.nsum/cache` with mirror/cache fallback, and `sourceCommit` is refreshed after sync;
 - **Linux CLI release**: `NSUM_Runtime_1.0.8_linux-x86_64.tar.gz`, no GUI/Editor/HCI, bundled Qt runtime; only system `git` is required;
 - Windows Runtime/CLI/Installer and the Linux tarball are rebuilt with these fixes;
 - Format unchanged: `pack_format 3` / `workspace.json 1.1`; full version `1.0.8.0.1.14`.

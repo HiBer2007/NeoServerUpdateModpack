@@ -12,14 +12,14 @@ translation_of: /zh/1.0.8/extensions/server-plugin/index.md
 The NSUM server side is driven by an MCDR plugin (separate repository): it installs the core, syncs repository content and launches the server.
 
 - Repository: [HiBer2007/nsum-bridge-mcdr](https://github.com/HiBer2007/nsum-bridge-mcdr)
-- Current version: **0.5.1**
+- Current version: **0.5.2**
 - Requires NSUM Runtime **>= 1.0.7** (older runtimes still sync, but without fastest selection/timeout fallback)
 
 ## Capabilities
 
 | Capability | Description |
 |---|---|
-| `.nsumpack` import | pack_format 2/3, `repository.urls[]`, `embedded[]`, legacy `overrides/` (0.5.1) |
+| `.nsumpack` import | pack_format 2/3, `repository.urls[]`, `embedded[]`, legacy `overrides/` (0.5.2) |
 | Core install | vanilla / plugin / modded / hybrid / proxy / geyser |
 | Config rewrite | Update MCDR `config.yml` handler and `start_command` per core |
 | Repository sync | Run the Runtime sync for the `server` branch |
@@ -53,6 +53,24 @@ The file lives in the MCDR plugin data directory (`config/nsum_bridge/config.jso
 ```
 
 `if_missing` imports only when `.NSUM/instance.json` is missing; `always` re-imports on every start; `never` ignores it. You can also use `!!nsum install <pack>` or CLI `--nsumpack <pack>`. Import writes `instance.json` (including `repoUrls`, `branchType`, `core`, `gameVersion`, loader version), installs files declared by `embedded[]` and caches them under `.nsum/cache/files/<sha256>`; legacy packs fall back to extracting all `overrides/`.
+
+
+## Installer cache and mirrors (0.5.2+)
+
+When installing NeoForge/Forge/Fabric/Quilt the bridge uses a local installer cache first:
+
+```text
+<srv>/.nsum/cache/neoforge-<version>-installer.jar
+<srv>/.nsum/cache/forge-<mc>-<version>-installer.jar
+```
+
+- A cache file must be a non-empty JAR starting with the ZIP magic `PK`; invalid files are ignored;
+- If the official Maven download fails, the BMCLAPI mirror is tried; if all fail, a valid existing cache is used instead of aborting;
+- `installer_timeout_seconds` (default 120) limits each address; `installer_mirrors` appends custom URL templates.
+
+## sourceCommit update (0.5.2+)
+
+After a successful sync the bridge resolves `git_branch`/`HEAD` with `git ls-remote` and writes the real remote commit to `.NSUM/instance.json` (`sourceCommit`, `sourceGitBranch`), so it no longer stays at the commit recorded when the `.nsumpack` was imported.
 
 ## Core categories
 

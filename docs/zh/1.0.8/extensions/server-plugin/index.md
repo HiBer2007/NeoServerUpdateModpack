@@ -11,7 +11,7 @@ updated: 2026-11-29
 NSUM 服务端由 MCDR 插件驱动（独立仓库），负责在服务器上安装核心、同步仓库内容并启动服务器。
 
 - 仓库：[HiBer2007/nsum-bridge-mcdr](https://github.com/HiBer2007/nsum-bridge-mcdr)
-- 当前版本：**0.5.1**
+- 当前版本：**0.5.2**
 - 需要 NSUM Runtime **>= 1.0.7**（旧 Runtime 仍可同步，但没有自动选优/超时回退）
 
 ## 能力
@@ -53,6 +53,24 @@ NSUM 服务端由 MCDR 插件驱动（独立仓库），负责在服务器上安
 
 `if_missing` 仅在缺少 `.NSUM/instance.json` 时导入；`always` 每次启动重新导入；`never` 忽略。也可以执行 `!!nsum install <包>` 或 CLI `--nsumpack <包>`。导入会写入 `instance.json`（含 `repoUrls`、`branchType`、`core`、`gameVersion`、加载器版本），按 `embedded[]` 安装文件并写入 `.nsum/cache/files/<sha256>`，旧包回退解压全部 `overrides/`。
 
+
+## 安装器缓存与镜像（0.5.2+）
+
+Bridge 安装 NeoForge/Forge/Fabric/Quilt 时优先使用本地安装器缓存：
+
+```text
+<srv>/.nsum/cache/neoforge-<版本>-installer.jar
+<srv>/.nsum/cache/forge-<mc>-<版本>-installer.jar
+```
+
+- 缓存文件必须是非空、以 ZIP 头 `PK` 开头的 JAR；无效缓存会被忽略；
+- 官方 Maven 下载失败时自动尝试 BMCLAPI 镜像；仍失败时回退已存在的有效缓存，不会直接中止；
+- `installer_timeout_seconds`（默认 120）控制单地址超时；`installer_mirrors` 可追加自定义镜像 URL 模板。
+
+## sourceCommit 更新（0.5.2+）
+
+同步成功后 Bridge 用 `git ls-remote` 解析 `git_branch`/`HEAD`，把实际远端提交写入 `.NSUM/instance.json` 的 `sourceCommit` 与 `sourceGitBranch`；因此重跑后不会再停留在 `.nsumpack` 导入时的旧提交。
+
 ## 核心分类
 
 | 分类 | 示例 |
@@ -66,7 +84,7 @@ NSUM 服务端由 MCDR 插件驱动（独立仓库），负责在服务器上安
 
 > 仅 `branchType=server` 的分支允许安装插件服核心。
 
-> **0.5.1 兼容修正**：旧包若 `core` 为 `vanilla` 但 `modloader` 是 `neoforge`/`forge`/`fabric`/`quilt`，bridge 会按加载器修正核心并写回 `instance.json`；MCDR `start_command` 仍是模板 `echo Hello world from MCDReforged` 时自动改写为实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`）。
+> **0.5.2 兼容修正**：旧包若 `core` 为 `vanilla` 但 `modloader` 是 `neoforge`/`forge`/`fabric`/`quilt`，bridge 会按加载器修正核心并写回 `instance.json`；MCDR `start_command` 仍是模板 `echo Hello world from MCDReforged` 时自动改写为实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`）。
 
 ## 流程
 

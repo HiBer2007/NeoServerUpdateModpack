@@ -43,6 +43,8 @@ A customized `start_command` is never overwritten; clear it to let the bridge re
 | `working_directory` | Server directory |
 | `start_command` | Launch command (`java -jar server.jar` etc.) |
 | `handler` | See above |
+| `installer_timeout_seconds` | Per-address installer download timeout (default 120s) |
+| `installer_mirrors` | Extra installer mirror URL templates (tried after official) |
 | `rcon` | Enable and set a password if needed |
 
 ## Suggested launch flags

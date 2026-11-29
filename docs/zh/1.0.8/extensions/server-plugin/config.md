@@ -42,6 +42,8 @@ bridge 在同步成功后检查 `start_command`：若仍是 MCDR 模板 `echo He
 | `working_directory` | 服务器目录 |
 | `start_command` | 启动命令（`java -jar server.jar` 等） |
 | `handler` | 见上表 |
+| `installer_timeout_seconds` | 安装器单地址下载超时（默认 120 秒） |
+| `installer_mirrors` | 额外安装器镜像 URL 模板列表（官方失败后尝试） |
 | `rcon` | 如需 RCON，开启并设置密码 |
 
 ## 启动参数建议
