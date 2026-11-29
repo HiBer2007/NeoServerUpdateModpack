@@ -3,7 +3,7 @@ title: Server Sync
 description: How the MCDR plugin syncs the server branch and merges plugin directories.
 lang: en
 status: complete
-2026-11-28
+updated: 2026-11-28
 translation_of: /zh/1.0.7/extensions/server-plugin/sync.md
 ---
 

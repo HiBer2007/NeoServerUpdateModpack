@@ -3,7 +3,7 @@ title: Data Model
 description: Relationships between workspace.json, branch_config, file_manifest, pointers, caches and instance markers.
 lang: en
 status: complete
-2026-11-28
+updated: 2026-11-28
 translation_of: /zh/1.0.7/developer/architecture/data-model.md
 ---
 

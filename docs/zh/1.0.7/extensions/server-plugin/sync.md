@@ -3,7 +3,7 @@ title: 服务端同步
 description: MCDR 插件如何调用 Runtime 同步 server 分支并处理插件目录。
 lang: zh
 status: complete
-2026-11-28
+updated: 2026-11-28
 ---
 
 # 服务端同步

@@ -3,7 +3,7 @@ title: 服务端安装
 description: MCDR 插件的核心选择、下载与安装（含 BuildTools/API 回退）。
 lang: zh
 status: complete
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # 服务端安装
@@ -25,9 +25,20 @@ updated: 2026-11-27
 | Mohist | `mohistmc.com/api/v2`（失败回退 GitHub） |
 | Arclight / Cardboard | GitHub Releases 资产匹配 |
 | Paper / Purpur / Folia | 官方 API/下载 |
-| Fabric / Quilt / NeoForge | 安装器/官方 API |
-| Velocity / BungeeCord | 官方下载 |
+| Fabric / Quilt / Forge / NeoForge | 官方安装器（NeoForge 支持 `modloaderVersion`，自动识别 1.20.1 的 47.x 与 1.21 的 21.x） |
+| Velocity / Waterfall | 按 `gameVersion` 选择对应 MC 版本构建，`coreVersion` 可指定 build |
+| BungeeCord | 官方最新构建 |
 | Geyser | 官方下载 |
+
+## 从 .nsumpack 安装
+
+插件支持直接导入 `.nsumpack`（与 FLFHMCL bridge 相同格式）：
+
+```bash
+python -m nsum_bridge.cli --nsumpack /opt/nsum/server.nsumpack --server-dir /srv/mc
+```
+
+或 MCDR 内 `!!nsum install /opt/nsum/server.nsumpack`。导入后按包内 `branchType`/`core`/加载器版本继续安装核心并同步。
 
 ## 安装流程
 

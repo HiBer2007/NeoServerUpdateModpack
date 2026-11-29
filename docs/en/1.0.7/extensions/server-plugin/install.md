@@ -3,7 +3,7 @@ title: Server Installation
 description: MCDR plugin core selection, download and installation (including BuildTools/API fallbacks).
 lang: en
 status: complete
-updated: 2026-11-27
+updated: 2026-11-29
 translation_of: /zh/1.0.7/extensions/server-plugin/install.md
 ---
 
@@ -25,8 +25,19 @@ translation_of: /zh/1.0.7/extensions/server-plugin/install.md
 | Arclight / Cardboard | GitHub Releases asset matching |
 | Paper / Purpur / Folia | Official API/download |
 | Fabric / Quilt / NeoForge | Installer/official API |
-| Velocity / BungeeCord | Official download |
+| Velocity / Waterfall | Selected by `gameVersion`; `coreVersion` may pin a build |
+| BungeeCord | Latest official build |
 | Geyser | Official download |
+
+## Install from `.nsumpack`
+
+The plugin imports `.nsumpack` directly (same format as the FLFHMCL bridge):
+
+```bash
+python -m nsum_bridge.cli --nsumpack /opt/nsum/server.nsumpack --server-dir /srv/mc
+```
+
+or in MCDR: `!!nsum install /opt/nsum/server.nsumpack`. Import then installs the core and syncs according to `branchType`/`core`/loader version.
 
 ## Install flow
 
