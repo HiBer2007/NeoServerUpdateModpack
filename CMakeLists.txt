@@ -25,6 +25,13 @@ set(NSUM_FULL_VERSION "${NSUM_EXTERNAL_VERSION}.${NSUM_INTERNAL_VERSION}")
 
 project(NeoServerUpdateModpack VERSION ${NSUM_EXTERNAL_VERSION} LANGUAGES CXX)
 
+option(NSUM_LINUX_CLI "Build headless Linux CLI runtime (no GUI, no installer)" OFF)
+
+if(NOT WIN32)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+    add_compile_options("SHELL:-D__declspec(x)=")
+endif()
+
 set(NSUM_GIT_COMMIT "unknown")
 set(NSUM_GIT_DIRTY "")
 find_package(Git QUIET)
@@ -78,6 +85,9 @@ endif()
 set(NSUM_VERSION_TEMPLATE "${CMAKE_CURRENT_SOURCE_DIR}/resources/version.rc.in")
 
 function(nsum_add_version_info target desc product)
+    if(NOT WIN32)
+        return()
+    endif()
     if(NOT TARGET ${target})
         return()
     endif()
@@ -234,10 +244,12 @@ if(NOT DEFINED INSTALLER_ONLY_BUILD)
 # Shared Libraries (引擎核心，静态库)
 # ============================================================
 add_subdirectory(modules/CommonLoggerCPP)
-add_subdirectory(modules/HiBerGUILibCPP)
-add_subdirectory(modules/GitIgnoreMarkup)
-add_subdirectory(modules/CrashTrackerHandleLib)
-add_subdirectory(modules/PowerHelper)
+if(NOT NSUM_LINUX_CLI)
+    add_subdirectory(modules/HiBerGUILibCPP)
+    add_subdirectory(modules/GitIgnoreMarkup)
+    add_subdirectory(modules/CrashTrackerHandleLib)
+    add_subdirectory(modules/PowerHelper)
+endif()
 add_subdirectory(modules/NeoCore)
 add_subdirectory(modules/NeoWorkspace)
 add_subdirectory(modules/NeoBuild)
@@ -266,6 +278,7 @@ add_subdirectory(modules/NeoExporter_Modrinth)
 add_subdirectory(modules/NeoExporter_HMCL)
 add_subdirectory(modules/NeoExporter_NSUM)
 
+if(NOT NSUM_LINUX_CLI)
 # ============================================================
 # Editor Extensions DLLs (编辑器扩展，运行时加载)
 # ============================================================
@@ -294,23 +307,40 @@ add_subdirectory(modules/CrashTracker)
 # Executables
 # ============================================================
 add_subdirectory(modules/NeoWorkspaceEditor)
+else()
+add_subdirectory(modules/NeoCLI)
+endif()
 endif()
 
 # ============================================================
 # 主程序 (仅非 Installer 构建)
 # ============================================================
 if(NOT DEFINED INSTALLER_ONLY_BUILD)
-file(GLOB_RECURSE APP_SOURCES src/main.cpp resources/app.rc)
+if(WIN32)
+    file(GLOB_RECURSE APP_SOURCES src/main.cpp resources/app.rc)
+else()
+    file(GLOB_RECURSE APP_SOURCES src/main_linux.cpp)
+endif()
 add_executable(${PROJECT_NAME} ${APP_SOURCES})
 target_include_directories(${PROJECT_NAME}
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_link_libraries(${PROJECT_NAME}
-    PRIVATE NeoCore NeoWorkspace NeoBuild NeoCLI GUIWorker HiBerGUILibrary CrashTrackerHandleLib
-    PRIVATE libzippp::libzippp
-    PRIVATE ${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/debug/lib/zip.lib
-)
+if(WIN32)
+    target_link_libraries(${PROJECT_NAME}
+        PRIVATE NeoCore NeoWorkspace NeoBuild NeoCLI GUIWorker HiBerGUILibrary CrashTrackerHandleLib
+        PRIVATE libzippp::libzippp
+        PRIVATE ${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/debug/lib/zip.lib
+    )
+else()
+    target_link_libraries(${PROJECT_NAME}
+        PRIVATE NeoCore NeoWorkspace NeoBuild NeoCLI
+        PRIVATE libzippp::libzippp
+    )
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        BUILD_RPATH "\$ORIGIN/lib"
+        INSTALL_RPATH "\$ORIGIN/lib")
+endif()
 
 nsum_add_version_info(${PROJECT_NAME}
     "NSUM 构建工具 - 新服务器自动更新整合包控制器"
@@ -332,8 +362,12 @@ set(DEPLOY_DIR "${CMAKE_BINARY_DIR}/deploy")
 # ============================================================
 # 部署目标: 构建时始终执行，仅在依赖变更时复制文件
 # ============================================================
-set(DEPLOY_DEPS ${PROJECT_NAME} NeoWorkspaceEditor CrashTracker PowerHelper
-    ${PARSER_TARGETS} ${POINTER_TARGETS} ${EXPORTER_TARGETS})
+if(NSUM_LINUX_CLI)
+    set(DEPLOY_DEPS ${PROJECT_NAME} ${PARSER_TARGETS} ${POINTER_TARGETS} ${EXPORTER_TARGETS})
+else()
+    set(DEPLOY_DEPS ${PROJECT_NAME} NeoWorkspaceEditor CrashTracker PowerHelper
+        ${PARSER_TARGETS} ${POINTER_TARGETS} ${EXPORTER_TARGETS})
+endif()
 
 add_custom_target(neo_deploy ALL
     COMMAND ${CMAKE_COMMAND} -E make_directory "${DEPLOY_DIR}"
@@ -451,6 +485,7 @@ foreach(exporter IN LISTS EXPORTER_TARGETS)
     )
 endforeach()
 
+if(NOT NSUM_LINUX_CLI)
 set(EDITOR_EXT_TARGETS
     NeoEditorExtension_Pointer_Modrinth
     NeoEditorExtension_Pointer_DirectURL)
@@ -469,7 +504,9 @@ foreach(ext IN LISTS EDITOR_EXT_TARGETS)
         COMMENT "Deploy: ${ext} -> deploy/editor/extension/pointer/"
     )
 endforeach()
+endif()
 
+if(NOT NSUM_LINUX_CLI)
 set(PARSER_EDITOR_TARGETS
     NeoEditorExtension_Parser_JSON NeoEditorExtension_Parser_YAML
     NeoEditorExtension_Parser_TOML NeoEditorExtension_Parser_SNBT
@@ -489,6 +526,7 @@ foreach(ext IN LISTS PARSER_EDITOR_TARGETS)
         COMMENT "Deploy: ${ext} -> deploy/editor/extension/parsers/"
     )
 endforeach()
+endif()
 
 # ============================================================
 # 拷贝 vcpkg 运行时 DLL 到 deploy/ (构建时执行)

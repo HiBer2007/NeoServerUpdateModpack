@@ -70,6 +70,20 @@ Conventional Commits; subject in English, imperative, ≤72 chars; body may expl
 - Follow `docs/_meta/style-guide.md`;
 - Run `tools/docs_check.ps1` before committing.
 
+## Linux CLI build
+
+The Linux build is **CLI only** (`-DNSUM_LINUX_CLI=ON`) and does not build the GUI, Editor or HCI:
+
+```bash
+sudo apt install qt6-base-dev qt6-base-dev-tools nlohmann-json3-dev libspdlog-dev \
+    libyaml-cpp-dev libtomlplusplus-dev libzip-dev build-essential ninja-build
+# install libzippp from source if unavailable (needs CMAKE_POSITION_INDEPENDENT_CODE=ON)
+cmake -S . -B build_linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DNSUM_LINUX_CLI=ON
+cmake --build build_linux -j4
+./tools/package_linux.sh build_linux NSUM_Runtime_<version>_linux-x86_64.tar.gz <docs-dir>
+```
+
+The archive bundles the Qt runtime and TLS plugin; the target only needs system `git`. Windows builds are unchanged (`NSUM_LINUX_CLI=OFF` by default).
 ## Related
 
 - [Testing](./testing.md)

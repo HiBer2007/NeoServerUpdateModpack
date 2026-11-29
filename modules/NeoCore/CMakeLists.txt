@@ -12,8 +12,10 @@ target_include_directories(NeoCore
 target_link_libraries(NeoCore
     PUBLIC
         CommonLoggerCPP
-        PowerHelperBridgeLib
-        Qt6::Widgets
+        Qt6::Core
         Qt6::Network
         nlohmann_json::nlohmann_json
 )
+if(WIN32)
+    target_link_libraries(NeoCore PUBLIC PowerHelperBridgeLib Qt6::Widgets)
+endif()

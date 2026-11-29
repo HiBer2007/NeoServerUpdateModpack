@@ -595,6 +595,10 @@ int CliDispatcher::cmdCrashTest(const CliCommand& cmd)
 
 int CliDispatcher::cmdGitUpdate(const CliCommand& cmd)
 {
+#ifndef _WIN32
+    CliOutput::error("git-update is only available on Windows. Install git with your package manager.");
+    return 1;
+#endif
     // 这条命令的语义就是「安装/更新内置 Git」：即使当前是系统 Git 模式也执行，
     // 安装完成后 install.conf 会写成 use_system_git=false，下次启动即用内置 Git。
     if (useSystemGit_) {

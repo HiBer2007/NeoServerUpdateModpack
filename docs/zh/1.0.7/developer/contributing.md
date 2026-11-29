@@ -131,6 +131,20 @@ pwsh -NoProfile -File tools/build_docs.ps1 -Profile with-editor -Out '<输出目
 - 根 `CMakeLists.txt` 的 `add_subdirectory` 顺序有依赖约束：`CrashTrackerHandleLib` 与 `PowerHelper` 必须先于 `NeoCore`；`HiBerGUILibCPP` 必须先于 `GitIgnoreMarkup`。调整顺序前先看该处注释。
 - 独立仓库的构建/依赖（vcpkg.json、示例、版本资源函数）各自维护，主仓库不做兜底。
 
+## Linux CLI 构建
+
+Linux 版本是**纯 CLI**（`-DNSUM_LINUX_CLI=ON`），不构建 GUI/Editor/HCI：
+
+```bash
+sudo apt install qt6-base-dev qt6-base-dev-tools nlohmann-json3-dev libspdlog-dev \
+    libyaml-cpp-dev libtomlplusplus-dev libzip-dev libbz2-dev libssl-dev build-essential ninja-build
+# libzippp 若发行版无包，从源码安装（需 CMAKE_POSITION_INDEPENDENT_CODE=ON）
+cmake -S . -B build_linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DNSUM_LINUX_CLI=ON
+cmake --build build_linux -j4
+./tools/package_linux.sh build_linux NSUM_Runtime_<版本>_linux-x86_64.tar.gz <docs-dir>
+```
+
+产物包含 Qt 运行库与 TLS 插件，目标机只需系统 `git`。Windows 构建保持不变（默认 `NSUM_LINUX_CLI=OFF`）。
 ## 常见退回原因
 
 | 现象 | 原因 | 处理 |

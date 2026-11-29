@@ -61,6 +61,21 @@ Extract `NSUM_Runtime_<version>.zip` anywhere; the folder containing `NeoServerU
 .\NeoServerUpdateModpack.exe exec git-update
 ```
 
+## Linux (x86_64, CLI only)
+
+The Linux build is published as `NSUM_Runtime_<version>_linux-x86_64.tar.gz`; it contains no GUI, Editor or HCI installer — only the CLI:
+
+```bash
+tar -xzf NSUM_Runtime_1.0.7_linux-x86_64.tar.gz
+cd NSUM_Runtime_1.0.7_linux-x86_64
+./nsum info version
+./nsum exec build --repo <repo> --modpack base --git-branch main --format nsum --export out.nsumpack
+```
+
+- `git` must be installed by the system (`sudo apt install git` or the distribution equivalent); the bundled Qt runtime needs no Qt installation.
+- All CLI commands work (`build`, `export`, `info`, `repo-remotes`, `git-ssh-key`, ...); `flow gui` is unavailable, use `flow console`.
+- Documentation is under `docs/zh/user/` and `docs/en/user/`.
+
 ## Verify
 
 ```powershell

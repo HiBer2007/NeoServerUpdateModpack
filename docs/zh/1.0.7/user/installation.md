@@ -62,6 +62,21 @@ NSUM 在客户端由三部分组成：**HMCL**（启动器）、**nsum-bridge**�
 
 安装/更新内置 Git。
 
+## Linux（x86_64，纯 CLI）
+
+Linux 版本以 `NSUM_Runtime_<版本>_linux-x86_64.tar.gz` 发布，不包含 GUI、Editor 或 HCI 安装器，只提供 CLI：
+
+```bash
+tar -xzf NSUM_Runtime_1.0.7_linux-x86_64.tar.gz
+cd NSUM_Runtime_1.0.7_linux-x86_64
+./nsum info version
+./nsum exec build --repo <仓库> --modpack base --git-branch main --format nsum --export out.nsumpack
+```
+
+- 需要系统安装 `git`（`sudo apt install git` 或发行版等效命令）；其余 Qt 运行库已随包附带，无需安装 Qt。
+- 支持 `build` / `export` / `info` / `repo-remotes` / `git-ssh-key` 等所有 CLI 命令；`flow gui` 不可用，请用 `flow console`。
+- 文档位于 `docs/zh/user/` 与 `docs/en/user/`。
+
 ## 校验安装
 
 ```powershell

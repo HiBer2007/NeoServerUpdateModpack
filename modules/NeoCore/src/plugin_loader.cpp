@@ -145,8 +145,15 @@ void PluginLoader::ScanDirectory(const std::string& parsersDir)
                     metaSuffix.size(), metaSuffix) != 0) {
                 continue;
             }
-            auto dllPath = path.parent_path()
-                / (fname.substr(0, fname.size() - metaSuffix.size()) + ".dll");
+            const std::string stem = fname.substr(0, fname.size() - metaSuffix.size());
+            auto dllPath = path.parent_path() / (stem + ".dll");
+#ifdef __linux__
+            if (!fs::exists(dllPath)) dllPath = path.parent_path() / ("lib" + stem + ".so");
+            if (!fs::exists(dllPath)) dllPath = path.parent_path() / (stem + ".so");
+#elif defined(__APPLE__)
+            if (!fs::exists(dllPath)) dllPath = path.parent_path() / ("lib" + stem + ".dylib");
+            if (!fs::exists(dllPath)) dllPath = path.parent_path() / (stem + ".dylib");
+#endif
             if (fs::exists(dllPath)) {
                 if (LoadPlugin(dllPath.string(), path.string())) {
                     ++loadedCount;

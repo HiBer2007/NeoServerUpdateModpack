@@ -151,7 +151,9 @@ CliCommand ArgParser::parse(int argc, char* argv[])
     for (size_t i = 2; i < tokens.size(); ++i) {
         std::string t = tokens[i];
 
+#ifdef _WIN32
         if (!t.empty() && t[0] == '/') t[0] = '-';
+#endif
 
         bool isOption = t.size() >= 2 && t[0] == '-';
         if (!isOption) {
@@ -174,7 +176,9 @@ CliCommand ArgParser::parse(int argc, char* argv[])
         } else if (i + 1 < tokens.size()) {
             std::string next = tokens[i + 1];
             std::string normNext = next;
+#ifdef _WIN32
             if (!normNext.empty() && normNext[0] == '/') normNext[0] = '-';
+#endif
             bool nextIsOption = (normNext.size() >= 2 && normNext[0] == '-')
                 || isHelpToken(next) || isVersionToken(next);
             if (!nextIsOption) {
