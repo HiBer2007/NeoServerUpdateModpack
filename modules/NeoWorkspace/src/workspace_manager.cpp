@@ -2,6 +2,7 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
+#include <cctype>
 #include <set>
 #include <QDir>
 #include <QDirIterator>
@@ -223,6 +224,7 @@ void WorkspaceManager::parseBranches()
     }
 
     try {
+        const std::string workspaceLoader = modloader();
         for (const auto& b : config_["branches"]) {
             BranchConfig bc;
             bc.name = b.value("name", "");
@@ -234,6 +236,20 @@ void WorkspaceManager::parseBranches()
             bc.hidden = b.value("hidden", false);
             bc.type = b.value("type", "universal");
             bc.core = b.value("core", "");
+
+            if (bc.type == "server") {
+                std::string loader = bc.modloader.empty() ? workspaceLoader : bc.modloader;
+                std::string lower = loader;
+                std::transform(lower.begin(), lower.end(), lower.begin(),
+                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                std::string lowerCore = bc.core;
+                std::transform(lowerCore.begin(), lowerCore.end(), lowerCore.begin(),
+                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                if ((lowerCore.empty() || lowerCore == "vanilla")
+                    && !lower.empty() && lower != "vanilla") {
+                    bc.core = lower;
+                }
+            }
 
             if (bc.name.empty()) {
                 CLogger::Warn("WorkspaceManager: Skipping branch with empty name");

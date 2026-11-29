@@ -12,16 +12,16 @@ translation_of: /zh/1.0.7/extensions/server-plugin/index.md
 The NSUM server side is driven by an MCDR plugin (separate repository): it installs the core, syncs repository content and launches the server.
 
 - Repository: [HiBer2007/nsum-bridge-mcdr](https://github.com/HiBer2007/nsum-bridge-mcdr)
-- Current version: **0.5.0**
+- Current version: **0.5.1**
 - Requires NSUM Runtime **>= 1.0.7** (older runtimes still sync, but without fastest selection/timeout fallback)
 
 ## Capabilities
 
 | Capability | Description |
 |---|---|
-| `.nsumpack` import | pack_format 2/3, `repository.urls[]`, `embedded[]`, legacy `overrides/` (0.5.0) |
+| `.nsumpack` import | pack_format 2/3, `repository.urls[]`, `embedded[]`, legacy `overrides/` (0.5.1) |
 | Core install | vanilla / plugin / modded / hybrid / proxy / geyser |
-| Config rewrite | Update MCDR `config.yml` handler per core |
+| Config rewrite | Update MCDR `config.yml` handler and `start_command` per core |
 | Repository sync | Run the Runtime sync for the `server` branch |
 | Multi-address selection | `repo_preference` is forwarded to the Runtime: fastest / timeout fallback / manual |
 | Server commands | `!!nsum status`, `!!nsum sync`, `!!nsum install <pack>` |

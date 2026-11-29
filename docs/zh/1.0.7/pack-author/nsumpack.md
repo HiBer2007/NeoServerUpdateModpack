@@ -67,7 +67,7 @@ updated: 2026-11-27
 | `files[]` | 文件索引（只登记，不含字节） |
 | `embedded[]` | 实际内嵌的文件（含 `pattern`、sha256、commit、git_branch） |
 | `embed_patterns[]` | 本次声明的正则 |
-| `runtime.minVersion` | Runtime 最低版本 |
+| `core` | 服务端核心（`neoforge` / `forge` / `fabric` / `paper` …），来自分支的 `core`；旧包若写成 `vanilla` 但加载器非 vanilla，bridge 0.5.1 会按加载器修正 |\n| `runtime.minVersion` | Runtime 最低版本 |
 
 ## 内嵌规则
 

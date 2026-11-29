@@ -45,7 +45,7 @@ After launch it loads `workspace.json`; the Git panel is on the left and three t
 
 - Table of all modpack branches (name/parent);
 - Create, delete, rename branches;
-- Branch properties: type (universal/client/server), server core, loader version, description, hidden;
+- Branch properties: type (universal/client/server), server core, loader version, description, hidden; the server core becomes the `.nsumpack` `core` and the core clients install, so NeoForge branches must select `neoforge` (legacy `core: vanilla` + `modloader: neoforge` is normalized on load);
 - Per-branch sync policies and serverconfig/custom_mods entries;
 - Saving updates `workspace.json` and maintains `branch_config/<branch>.json`.
 

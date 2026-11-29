@@ -45,7 +45,7 @@ NeoWorkspaceEditor.exe <仓库目录>\workspace.json
 
 - 表格列出所有整合包分支（名称/父分支）；
 - 新建、删除、重命名分支；
-- 分支属性：类型（通用/客户端/服务端）、服务端核心、加载器版本、描述、隐藏；
+- 分支属性：类型（通用/客户端/服务端）、服务端核心、加载器版本、描述、隐藏；服务端核心决定导出到 `.nsumpack` 的 `core` 与客户端安装的服务端核心，NeoForge 分支应选择 `neoforge`（旧数据中 `core: vanilla` + `modloader: neoforge` 会在加载时自动按加载器归一化）；
 - 每个分支的同步策略与 serverconfig/custom_mods 入口；
 - 保存时写回 `workspace.json`，并维护 `branch_config/<branch>.json`。
 

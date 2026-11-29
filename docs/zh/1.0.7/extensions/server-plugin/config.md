@@ -21,6 +21,19 @@ MCDR 的 `config.yml` 需要按服务器核心设置 `handler`：
 | bungeecord / waterfall | `bungeecord` |
 
 插件在安装/切换核心时自动改写该字段。
+## start_command 自动写入（0.5.1+）
+
+bridge 在同步成功后检查 `start_command`：若仍是 MCDR 模板 `echo Hello world from MCDReforged`（或空），按实际核心写入：
+
+| 核心 | start_command |
+|---|---|
+| vanilla / paper / spigot / purpur / folia / mohist / arclight | `java -jar server.jar nogui` |
+| fabric | `java -jar fabric-server-launch.jar nogui` |
+| quilt | `java -jar quilt-server-launch.jar nogui` |
+| neoforge / forge（存在 `run.sh`） | `bash run.sh nogui` |
+| velocity / bungeecord / waterfall | `java -jar server.jar` |
+
+自定义过的 `start_command` 不会被覆盖；如需桥接重新生成，先清空该字段。`java` 使用插件配置的 `java` 路径（含空格会加引号）。
 
 ## 其他配置
 

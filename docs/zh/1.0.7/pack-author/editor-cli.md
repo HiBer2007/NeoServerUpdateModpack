@@ -42,7 +42,7 @@ NeoWorkspaceEditor.exe info file branches/base/config/x.json --repo <仓库>
 ### 分支
 
 ```powershell
-# 新建：parent 可选；server 分支必须给 --core
+# 新建：parent 可选；server 分支未给 --core 时从 parent/workspace 的 modloader 推断
 NeoWorkspaceEditor.exe exec branch-add --name client --parent base --type client --repo <仓库>
 NeoWorkspaceEditor.exe exec branch-add --name server --type server --core paper --repo <仓库>
 

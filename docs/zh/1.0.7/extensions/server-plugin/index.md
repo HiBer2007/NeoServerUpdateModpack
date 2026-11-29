@@ -11,7 +11,7 @@ updated: 2026-11-29
 NSUM 服务端由 MCDR 插件驱动（独立仓库），负责在服务器上安装核心、同步仓库内容并启动服务器。
 
 - 仓库：[HiBer2007/nsum-bridge-mcdr](https://github.com/HiBer2007/nsum-bridge-mcdr)
-- 当前版本：**0.5.0**
+- 当前版本：**0.5.1**
 - 需要 NSUM Runtime **>= 1.0.7**（旧 Runtime 仍可同步，但没有自动选优/超时回退）
 
 ## 能力
@@ -20,7 +20,7 @@ NSUM 服务端由 MCDR 插件驱动（独立仓库），负责在服务器上安
 |---|---|
 | `.nsumpack` 导入 | 支持 pack_format 2/3、`repository.urls[]`、`embedded[]` 与旧 `overrides/`（0.5.0） |
 | 核心安装 | vanilla / plugin / modded / hybrid / proxy / geyser 分类 |
-| 配置改写 | 按核心修改 MCDR `config.yml` 的 handler |
+| 配置改写 | 按核心修改 MCDR `config.yml` 的 handler 与 `start_command` |
 | 仓库同步 | 调用 Runtime 同步 `server` 分支 |
 | 多地址选择 | `repo_preference` 透传 Runtime，自动最快 / 超时回退 / 手动指定 |
 | 服务端命令 | `!!nsum status`、`!!nsum sync`、`!!nsum install <包>` |
@@ -64,7 +64,7 @@ NSUM 服务端由 MCDR 插件驱动（独立仓库），负责在服务器上安
 | proxy | velocity / bungeecord / waterfall |
 | geyser | geyser |
 
-> 仅 `branchType=server` 的分支允许安装插件服核心。
+> 仅 `branchType=server` 的分支允许安装插件服核心。\n\n> **0.5.1 兼容修正**：旧包若 `core` 为 `vanilla` 但 `modloader` 是 `neoforge`/`forge`/`fabric`/`quilt`，bridge 会按加载器修正核心并写回 `instance.json`；MCDR `start_command` 仍是模板 `echo Hello world from MCDReforged` 时自动改写为实际启动命令（Forge/NeoForge 优先 `bash run.sh nogui`）。
 
 ## 流程
 

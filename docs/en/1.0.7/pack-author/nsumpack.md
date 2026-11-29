@@ -68,7 +68,7 @@ translation_of: /zh/1.0.7/pack-author/nsumpack.md
 | `files[]` | File index (metadata only, no bytes) |
 | `embedded[]` | Actually embedded files (with `pattern`, sha256, commit, git_branch) |
 | `embed_patterns[]` | Regexes declared for this export |
-| `runtime.minVersion` | Minimum Runtime version |
+| `core` | Server core (`neoforge` / `forge` / `fabric` / `paper` ...) from the branch `core`; legacy packs with `vanilla` but a non-vanilla loader are corrected by bridge 0.5.1 |\n| `runtime.minVersion` | Minimum Runtime version |
 
 ## Embed rules
 

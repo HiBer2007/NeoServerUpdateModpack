@@ -1288,8 +1288,6 @@ int runExec(const ParsedArgs& args, json& outData)
         const std::string core = args.get("core", "");
         if (!core.empty() && type != "server")
             fail("--core is only valid for server branches");
-        if (core.empty() && type == "server")
-            fail("server branch requires --core", 2);
 
         json branch = json::object();
         branch["name"] = name;
@@ -1311,6 +1309,17 @@ int runExec(const ParsedArgs& args, json& outData)
                         branch[key] = parentBranch[key];
                 }
             }
+        }
+
+        if (type == "server" && !branch.contains("core")) {
+            std::string loader = branch.value("modloader", "");
+            if (loader.empty()) {
+                loader = workspace.value("workspace", json::object()).value("modloader", "");
+            }
+            if (loader.empty() || loader == "vanilla") {
+                fail("server branch requires --core (workspace modloader is empty/vanilla)", 2);
+            }
+            branch["core"] = loader;
         }
 
         if (!workspace.contains("branches") || !workspace["branches"].is_array())
@@ -1350,7 +1359,16 @@ int runExec(const ParsedArgs& args, json& outData)
             if (type != "server") fail("--core is only valid for server branches");
             branch["core"] = args.get("core");
         }
-        if (type != "server") branch.erase("core");
+        if (type != "server") {
+            branch.erase("core");
+        } else if (!branch.contains("core") || branch.value("core", "").empty()
+                   || branch.value("core", "") == "vanilla") {
+            std::string loader = branch.value("modloader", "");
+            if (loader.empty()) {
+                loader = workspace.value("workspace", json::object()).value("modloader", "");
+            }
+            if (!loader.empty() && loader != "vanilla") branch["core"] = loader;
+        }
         if (args.has("description")) branch["description"] = args.get("description");
         if (args.has("modloader-version"))
             branch["modloader_version"] = args.get("modloader-version");
