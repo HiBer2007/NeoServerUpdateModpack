@@ -74,7 +74,7 @@ cd NSUM_Runtime_1.0.7_linux-x86_64
 
 - `git` must be installed by the system (`sudo apt install git` or the distribution equivalent); the bundled Qt runtime needs no Qt installation.
 - All CLI commands work (`build`, `export`, `info`, `repo-remotes`, `git-ssh-key`, ...); `flow gui` is unavailable, use `flow console`.
-- Documentation is under `docs/zh/user/` and `docs/en/user/`.
+- Documentation is under `docs/zh/user/` and `docs/en/user/`; crash logs are written to `crash-report/`.
 
 ## Verify
 

@@ -14,7 +14,63 @@
 
 #include "install_config.h"
 
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#ifdef __linux__
+#include <execinfo.h>
+#endif
+
 namespace fs = std::filesystem;
+
+static char g_crashDir[4096] = {0};
+
+static void crashSignalHandler(int sig)
+{
+    char path[4300];
+    std::snprintf(path, sizeof(path), "%s/crash-%d.txt", g_crashDir, static_cast<int>(getpid()));
+    int fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd >= 0) {
+        const char* name = "UNKNOWN";
+        switch (sig) {
+        case SIGSEGV: name = "SIGSEGV"; break;
+        case SIGABRT: name = "SIGABRT"; break;
+        case SIGBUS:  name = "SIGBUS"; break;
+        case SIGFPE:  name = "SIGFPE"; break;
+        case SIGILL:  name = "SIGILL"; break;
+        default: break;
+        }
+        const char* text = "NSUM Linux CLI crash\nsignal: ";
+        (void)!write(fd, text, std::strlen(text));
+        (void)!write(fd, name, std::strlen(name));
+        (void)!write(fd, "\n", 1);
+#ifdef __linux__
+        void* frames[64];
+        int count = backtrace(frames, 64);
+        backtrace_symbols_fd(frames, count, fd);
+#endif
+        close(fd);
+    }
+    _exit(128 + sig);
+}
+
+static void installCrashHandler()
+{
+    std::string dir = QCoreApplication::applicationDirPath().toStdString() + "/crash-report";
+    std::snprintf(g_crashDir, sizeof(g_crashDir), "%s", dir.c_str());
+    mkdir(g_crashDir, 0755);
+    struct sigaction action;
+    std::memset(&action, 0, sizeof(action));
+    action.sa_handler = crashSignalHandler;
+    sigemptyset(&action.sa_mask);
+    action.sa_flags = SA_RESETHAND;
+    for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL}) {
+        sigaction(sig, &action, nullptr);
+    }
+}
 
 static void printBanner(std::ostream& os = std::cout)
 {
@@ -85,6 +141,7 @@ int main(int argc, char* argv[])
 
     QCoreApplication app(argc, argv);
     app.setApplicationName("NeoServerUpdateModpack");
+    installCrashHandler();
 
     CLogger::Init("builder.log", "builder");
     CLogger::Info("NSUM build info: mode=linux-cli external={} internal={} full={} git={}",
