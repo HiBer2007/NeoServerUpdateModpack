@@ -102,3 +102,5 @@ src/tset.cpp
 !docs/**/parsers/
 !docs/**/pointers/
 !docs/**/exporters/
+build_linux/
+
