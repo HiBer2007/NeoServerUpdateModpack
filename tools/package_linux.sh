@@ -96,5 +96,6 @@ if [[ -f "$ROOT/LICENSE" ]]; then
 fi
 
 mkdir -p "$(dirname "$OUT")"
-tar -C "$STAGE" -czf "$OUT" .
+TOP="$(basename "$OUT" .tar.gz)"
+tar -C "$STAGE" --transform "s,^\\./,${TOP}/," -czf "$OUT" .
 echo "created $OUT"
