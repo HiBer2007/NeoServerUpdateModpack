@@ -28,7 +28,7 @@ updated: 2026-11-30
 
 | 项 | 值 |
 |---|---|
-| 版本 | `0.4.16`（当前） |
+| 版本 | `0.4.17`（当前） |
 | 依赖 | HMCL 3.17.2 / FLF API 2.x |
 | Java | 与 HMCL 运行环境一致（17+） |
 
@@ -52,7 +52,7 @@ syncTimeoutSeconds=300
 
 ## 启动前 mod 校验
 
-自 0.4.16 起，bridge 在同步完成、启动游戏前检查实例 `mods/`：
+自 0.4.17 起，bridge 在同步完成、启动游戏前检查实例 `mods/`：
 
 - 非 ZIP、截断或误命名为 `.jar` 的文件 → `mods-invalid/`，避免 NeoForge 报 `zip END header not found`；
 - 同内容多文件名（历史 MCLHR link 残留）→ `mods-duplicates/`，优先保留无哈希后缀的原始名，避免 `ResolutionException: contains package`。

@@ -29,7 +29,7 @@ translation_of: /zh/1.0.9/extensions/client-bridge/index.md
 
 | Item | Value |
 |---|---|
-| Version | `0.4.16` (current) |
+| Version | `0.4.17` (current) |
 | Dependencies | HMCL 3.17.2 / FLF API 2.x |
 | Java | Same as HMCL runtime (17+) |
 
