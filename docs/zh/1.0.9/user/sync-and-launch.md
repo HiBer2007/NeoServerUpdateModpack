@@ -72,15 +72,36 @@ bridge 在 HMCL 的启动检查阶段注入同步任务：
 
 ## MCLHR 集成
 
-同步成功后，bridge 会调用 MCLHR 把 mod store 投影到实例 `mods/`：
+**MCLHR 的 mod link 与 NSUM 的 `mods/` 导出只能选一个。**
 
-```text
-java -jar <runtime>/tools/mclhr/mclhr.jar mc mods sync --instance <实例> --mode link --prune
+NSUM 的 Runtime 已经把 `mods/` 导出到实例，bridge 不再调用 `mclhr mc mods sync --mode link`；Runtime 只把内容收进 `<runtime>/stores/mods` 并**原地硬链接回原路径**。否则 NeoForge 会重复加载 `_<sha16>` 副本并报模块冲突。
+
+启动前 bridge 会隔离：
+
+- 无效/非 ZIP 的 `.jar` → `mods-invalid/`；
+- 同内容多文件名 → `mods-duplicates/`。
+
+## 为什么某些目录没有出现
+
+实例里是否出现 `config/`、`global_packs/`、`resource_packs/` 等目录，取决于两件事：
+
+1. 仓库分支里是否真的提交了这些文件；
+2. 该分支的 `sync_policies.folders` 是否允许复制。
+
+以 HBNS-V3 为例，当前工作区策略是：
+
+```json
+{
+  "config": "skip",
+  "defaultconfigs": "skip",
+  "global_packs": "mirror",
+  "mods": "mirror"
+}
 ```
 
-- 使用硬链接（跨卷回退复制）；
-- 不把 mod 塞进 classpath；
-- 重复文件按内容去重。
+因此 `config`、`defaultconfigs` 不会被释放；`global_packs` 会完整镜像；`resource_packs` 若存在且未被 skip，则按默认策略复制。
+
+要释放 `config`，需要把工作区策略改成 `incremental_add` / `mirror`，并把配置文件提交到仓库分支。NSUM 不会凭空生成仓库里没有的目录。
 
 ## FLFHMCL 说明
 

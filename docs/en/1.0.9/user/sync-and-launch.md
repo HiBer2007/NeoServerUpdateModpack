@@ -73,15 +73,36 @@ After a failure, check the latest log in `.hmcl/nsum/logs/`.
 
 ## MCLHR integration
 
-After a successful sync, bridge projects the mod store with MCLHR:
+**Choose one: MCLHR mod link or NSUM `mods/` export.**
 
-```text
-java -jar <runtime>/tools/mclhr/mclhr.jar mc mods sync --instance <instance> --mode link --prune
+Runtime already exports `mods/`; the bridge never calls `mclhr mc mods sync --mode link`. Runtime only content-addresses files into `<runtime>/stores/mods` and hard-links them back to the original path. Otherwise NeoForge loads duplicate `_<sha16>` copies and reports module conflicts.
+
+Before launch the bridge quarantines:
+
+- invalid/non-ZIP `.jar` files → `mods-invalid/`;
+- same content under multiple names → `mods-duplicates/`.
+
+## Why some directories are missing
+
+Whether `config/`, `global_packs/`, `resource_packs/` appear depends on:
+
+1. whether the repository branch actually commits those files;
+2. whether `sync_policies.folders` allows copying them.
+
+For HBNS-V3 the current policy is:
+
+```json
+{
+  "config": "skip",
+  "defaultconfigs": "skip",
+  "global_packs": "mirror",
+  "mods": "mirror"
+}
 ```
 
-- Uses hard links (copies fallback across volumes);
-- Does not put mods on the classpath;
-- Deduplicates by content.
+So `config` and `defaultconfigs` are not released; `global_packs` is mirrored; `resource_packs` is copied only if present and not skipped.
+
+To release `config`, change the workspace policy to `incremental_add` / `mirror` and commit the config files to the branch. NSUM cannot create directories that do not exist in the repository.
 
 ## FLFHMCL
 
