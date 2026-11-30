@@ -1,48 +1,53 @@
 ---
-title: ADR 0003 · MCLHR mod store 与硬链接投影
-description: 把整合包模组收进运行时 store，用硬链接投影回 mods/，由 MCLHR 生成启动计划而不把 mod 塞进 classpath。
+title: ADR 0003 · MCLHR mod store 与单一 mods 导出
+description: MCLHR 只做内容寻址与原地硬链接；NSUM 已经导出 mods/，因此绝不能再跑 MCLHR link 投影，否则 NeoForge 会重复加载。
 lang: zh
 status: complete
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
-# ADR 0003 · MCLHR mod store 与硬链接投影
+# ADR 0003 · MCLHR mod store 与单一 mods 导出
 
 ## 状态
 
-已接受（2026-11-17）
+已接受（2026-11-17，2026-11-30 修订）
 
 ## 背景
 
-NSUM 的构建产物是一棵完整的工作目录，模组以 jar 形式落在 `mods/`。这带来两个问题：
+NSUM 的构建产物是一棵完整工作目录，模组以 jar 落在 `mods/`。MCLHR 的定位是「库坐标 → 多 store → 启动计划」，它同时提供 `mc mods sync --mode link` 把外部目录投影进 `mods/`。
 
-- 多个整合包、多个实例共用同一批模组，每个实例各存一份，磁盘占用随实例数线性增长；
-- 启动器侧（HMCL + MCLHR）需要知道「这个实例实际加载哪些模组、来自哪个库坐标」，仅有一堆 jar 无法表达来源与复用关系。
+NeoForge **无条件加载 `mods/` 下每个 `.jar`**。如果 NSUM 已经导出 `mods/`，再让 MCLHR link 一次，同一内容会出现多个文件名（例如 `<name>_<sha16>.jar`、`<name>_<sha16>_<sha16>.jar`），NeoForge 会把它们当成多个模组，模块系统直接报：
 
-MCLHR（上游独立项目，LGPL-2.1）的定位是「库坐标 → 多 store → classpath/启动计划」，并且**明确不把 mod 塞进 classpath**：Fabric 走 `fabric.addMods`、NeoForge 走 `fml.modFolders`，Forge 需要 `mc mods sync --materialize` 才能生效。因此 NSUM 需要把 jar 以 MCLHR 认识的形式存起来，再投影到 `mods/`。
+```text
+ResolutionException: Module ... contains package ...,
+module ... exports package ... to ...
+```
 
 ## 决策
 
-- **store 布局**：运行时在 `<runtime>/stores/mods/` 下按 `<stem>_<sha16>.jar` 存放模组内容（stem 为原文件名去扩展名，sha16 为内容 SHA-256 前 16 位），同一内容跨整合包复用。
-- **硬链接投影**：`applyMclhrStore()` 在 `exec build --format hmcl` 成功后执行，把 `mods/**/*.jar` 收进 store，再用 `CreateHardLinkW` 从 store 链接回 `mods/`；跨卷无法硬链接时回退复制。
-- **索引文件**：写 `<runtime>/.mclhr/mods.json`（`schema`、`generatedBy` 与 `sources[]`——声明 store 路径、`mode: link` 与优先级），供 MCLHR 与后续同步判断来源。
-- **bridge 侧同步**：`NSumMclhr.afterSync` 在每次 Runtime 同步成功后调用 `java -jar <runtime>/tools/mclhr/mclhr.jar mc mods sync --instance <实例目录> --mode link --prune`；`mclhr.jar` 缺失时跳过并记日志，不阻断启动。
-- **不接管启动**：NSUM 只提供内容与投影，游戏启动、库解析、classpath 生成仍由 MCLHR 与启动器负责。
+**二者只能用一个。NSUM 选择「导出 mods 文件夹」，因此不使用 MCLHR 的 mod link 投影。**
+
+1. **Runtime 的 `applyMclhrStore()` 只做内容寻址**：把 `mods/**/*.jar` 收进 `<runtime>/stores/mods/<stem>_<sha16>.jar`，再用 `CreateHardLinkW` **链接回原路径**；不生成第二个文件名、不新增第二个 `mods` 视图。跨卷时回退复制。
+2. **Bridge 不再调用 MCLHR CLI**：`NSumMclhr` 已删除；启动同步后不会再执行 `mc mods sync --instance ... --mode link --prune`。
+3. **`.mclhr/mods.json` 只作为目录记录**：声明 store 来源与优先级，不驱动第二次投影；MCLHR 的库解析/启动计划仍可独立使用。
+4. **外部 MCLHR mod 目录聚合与 NSUM 导出互斥**：如果用户需要 MCLHR 的 `--mod-dir` 聚合，就必须关闭 NSUM 的 `mods/` 导出；当前 bridge 不提供这种组合，默认只保留 NSUM 导出。
+5. **启动前清理**：
+   - 非 ZIP / 截断 / 误命名为 `.jar` 的文件 → `<实例>/mods-invalid/`；
+   - 同内容多文件名（历史 MCLHR link 残留）→ `<实例>/mods-duplicates/`，优先保留无哈希后缀的原始名。
 
 ## 备选方案
 
 | 方案 | 优点 | 缺点 |
 |---|---|---|
-| 每个实例各存一份 jar | 无额外依赖、行为直观 | 磁盘重复，多实例场景迅速膨胀 |
-| 把 mod 加进 classpath 启动 | 实现简单 | MCLHR 明确不支持；版本冲突与隔离问题无解 |
-| 只写 MCLHR 索引，不落 store | 仓库/实例最干净 | 每次启动都要从仓库重新取文件，离线不可用 |
-| store + 硬链接（本决策） | 省盘、来源可追溯、离线可用 | 依赖文件系统支持硬链接；跨卷需回退复制 |
+| NSUM 导出 + MCLHR link 同时开启 | 看似兼容两套功能 | NeoForge 重复加载，模块冲突，已实测启动失败 |
+| 只保留 MCLHR link，不导出 mods | 多目录聚合灵活 | NSUM 构建产物无法直接启动，需要额外投影步骤 |
+| 只保留 NSUM 导出（本决策） | 单一来源、可预测、NeoForge 不会重复加载 | 放弃 MCLHR 的 mod 多目录投影；外部目录需自行合并 |
 
 ## 后果
 
-- 正面：模组内容在实例间共享，升级只改 store；`mods/` 仍是启动器认识的普通目录；来源（hash/文件名）可追溯。
-- 负面：硬链接与普通文件在资源管理器里难以区分，用户手工改 `mods/` 里的文件会连带影响 store 内容；`prune` 会移除不再被引用的链接，需要确保同步顺序（先同步内容，再跑 MCLHR）。
-- 影响范围：`NeoCLI`（构建后收 store）、运行时 `stores/`、bridge（`NSumMclhr`）、`nsum_installer`（内嵌 `tools/mclhr`），以及发布打包（**必须排除 `stores/`**，否则包体会失控）。
+- 正面：`mods/` 只有一个来源；store 仍能跨实例复用磁盘内容；不会出现 `_sha16_sha16` 重复文件。
+- 负面：MCLHR 的 `mc mods sync --mode link` 在 NSUM 实例中不可用；历史残留需要一次性清理（bridge 已自动隔离）。
+- 影响范围：`NeoCLI` 的 `applyMclhrStore`（原地硬链接）、bridge 的 `NSumSyncTask`（启动前校验/去重）、`stores/mods` 内容仓、发布打包（仍必须排除 `stores/`）。
 
 ## 相关
 

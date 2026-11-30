@@ -3,7 +3,7 @@ title: Client Bridge
 description: nsum-bridge (HMCL/FLF extension): NSUM page, modpack type, launch injection and Runtime install.
 lang: en
 status: complete
-updated: 2026-11-28
+updated: 2026-11-30
 translation_of: /zh/1.0.9/extensions/client-bridge/index.md
 ---
 
@@ -23,13 +23,13 @@ translation_of: /zh/1.0.9/extensions/client-bridge/index.md
 | Parallel downloads | Range chunks + single-stream fallback |
 | Multi-address selection | Parallel fastest probe, timeout fallback, manual override |
 | Embedded cache | `.hmcl/nsum/cache/files/<sha256>` |
-| MCLHR | Project the mod store after sync |
+| MCLHR | Runtime hard-links the content store in place; bridge no longer projects mods |
 
 ## Version and dependencies
 
 | Item | Value |
 |---|---|
-| Version | `0.4.13` (current) |
+| Version | `0.4.16` (current) |
 | Dependencies | HMCL 3.17.2 / FLF API 2.x |
 | Java | Same as HMCL runtime (17+) |
 
@@ -51,6 +51,14 @@ syncTimeoutSeconds=300
 - System properties `-Dnsum.repo.preference=...`, `-Dnsum.repo.probeTimeoutSeconds=...` override the file (environment variables such as `NSUM_REPO_PREFERENCE` also work);
 - A successful address is stored as `activeRepoUrl` and preferred on the next launch, avoiding repeated probing.
 
+## Pre-launch mod validation
+
+Since 0.4.16, the bridge checks the instance `mods/` after sync and before launch:
+
+- non-ZIP, truncated, or misnamed `.jar` files go to `mods-invalid/`, avoiding NeoForge `zip END header not found`;
+- same content under multiple names (historical MCLHR link leftovers) goes to `mods-duplicates/`, keeping the original name without hash suffixes, avoiding `ResolutionException: contains package`.
+
+MCLHR mod link and NSUM `mods/` export are **mutually exclusive**: Runtime already exports the single `mods/` tree, so the bridge never calls `mc mods sync --mode link`. See [MCLHR integration](../mclhr.md).
 ## Pages
 
 - [Usage](./usage.md): install, NSUM page, importing packs;

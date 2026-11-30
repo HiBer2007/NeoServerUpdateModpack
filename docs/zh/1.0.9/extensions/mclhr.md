@@ -1,56 +1,70 @@
 ---
 title: MCLHR 集成
-description: MCLHR mod store：把共享 mod 以硬链接投影到实例 mods/，避免重复占用空间。
+description: MCLHR 只做内容寻址与原地硬链接；NSUM 已导出 mods/，绝不能再跑 MCLHR link 投影。
 lang: zh
 status: complete
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # MCLHR 集成
 
-MCLHR（`mclhr.jar`）负责“库坐标 → 多 store → 启动计划”，NSUM 用它在同步后把共享 mod 投影进实例。
+MCLHR（`mclhr.jar`）负责「库坐标 → 多 store → 启动计划」，并提供 `mc mods sync --mode link` 把外部 mod 目录投影进 `mods/`。
 
-## 为什么需要
+## 核心约束
 
-- 多个实例共用同一批 mod，重复复制浪费空间；
-- 硬链接让 `mods/` 中的每个 jar 指向 store 中的唯一副本；
-- 不把 mod 塞进 classpath（避免与加载器冲突）。
+**MCLHR 的 mod link 与 NSUM 的 `mods/` 导出只能选一个。**
+
+NeoForge 会**无条件加载 `mods/` 下每个 `.jar`**。NSUM 的 Runtime 已经导出了一份完整的 `mods/`；如果再执行 MCLHR link，同一内容会出现 `_<sha16>`、`_<sha16>_<sha16>` 等副本，NeoForge 会把它们当成多个模组，报模块/包冲突并拒绝启动。
+
+因此 NSUM 的选择是：
+
+- **导出 `mods/` 是唯一来源**；
+- **不调用 MCLHR 的 mod link**；
+- `.mclhr/mods.json` 只作为目录记录（store 路径、优先级），不驱动第二次投影；
+- MCLHR 的库解析/启动计划能力仍可独立使用。
 
 ## 流程
 
 ```mermaid
 sequenceDiagram
     participant R as Runtime
-    participant S as MCLHR store
+    participant S as stores/mods
     participant I as 实例 mods/
     R->>R: 构建产物 mods/**/*.jar
     R->>S: 收入 stores/mods/<stem>_<sha16>.jar
-    R->>I: CreateHardLinkW 回指
-    Note over R,I: 跨卷时回退复制
-    R->>R: 写 .mclhr/mods.json
+    R->>I: CreateHardLinkW 回指原路径（不新增文件名）
+    R->>R: 写 .mclhr/mods.json（仅目录记录）
+    Note over R,I: 不执行 mclhr mc mods sync --mode link
 ```
 
-bridge 同步成功后：
+## 启动前清理
 
-```text
-java -jar <runtime>/tools/mclhr/mclhr.jar mc mods sync --instance <实例> --mode link --prune
-```
+bridge 在每次同步后、启动前扫描实例 `mods/`：
+
+| 情况 | 处理 |
+|---|---|
+| 非 ZIP、截断、误命名为 `.jar` | 移到 `mods-invalid/` |
+| 同内容多个文件名（历史 link 残留） | 移到 `mods-duplicates/`，保留无哈希后缀的原始名 |
+
+这两类问题分别对应 NeoForge 的 `zip END header not found` 和 `ResolutionException: contains package`。
 
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| `<runtime>/tools/mclhr/mclhr.jar` | MCLHR 可执行 jar |
-| `<runtime>/stores/mods/` | 内容寻址的 mod store |
-| `<实例>/.mclhr/mods.json` | 投影记录 |
-| `<实例>/mods/` | 硬链接视图 |
+| `<runtime>/tools/mclhr/mclhr.jar` | MCLHR 可执行 jar（库解析/启动计划） |
+| `<runtime>/stores/mods/` | 内容寻址的 mod 内容仓 |
+| `<实例>/.mclhr/mods.json` | 目录记录（不是第二次投影指令） |
+| `<实例>/mods/` | 唯一 mod 加载目录 |
+| `<实例>/mods-invalid/` | 无效 jar 隔离区 |
+| `<实例>/mods-duplicates/` | 重复内容隔离区 |
 
 ## 注意
 
 - 硬链接不可跨卷（跨卷自动复制）；
-- 删除 store 文件会让链接失效（先 `--prune` 重建）；
-- `--mode link` 与 `--mode copy` 的语义不同，客户端默认 link；
-- MCLHR jar 缺失时 bridge 跳过（不阻塞启动）。
+- 不要手工在 `mods/` 里再放一份同名/同内容 jar；
+- 如果需要 MCLHR 的 `--mod-dir` 多目录聚合，必须关闭 NSUM 的 `mods/` 导出；当前 bridge 不提供该组合；
+- 删除 store 文件会让链接失效；重新同步会重建。
 
 ## 相关
 
