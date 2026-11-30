@@ -28,13 +28,13 @@ updated: 2026-11-28
 
 | 项 | 值 |
 |---|---|
-| 版本 | `0.4.7`（当前） |
+| 版本 | `0.4.8`（当前） |
 | 依赖 | HMCL 3.17.2 / FLF API 2.x |
 | Java | 与 HMCL 运行环境一致（17+） |
 
 ## 仓库地址选择
 
-自 0.4.7 起，bridge 对 `repository.urls[]` 中的多个地址**并行探测**（`git ls-remote`），延迟最低的优先；每个地址独立超时，超时/失败自动换下一个。已有检出会复用原目录（`git remote set-url`），不会为每个地址克隆一份。
+自 0.4.8 起，bridge 对 `repository.urls[]` 中的多个地址**并行探测**（`git ls-remote`），延迟最低的优先；每个地址独立超时，超时/失败自动换下一个。已有检出会复用原目录（`git remote set-url`），不会为每个地址克隆一份。
 
 配置文件 `.hmcl/nsum/repo.properties`（可选）：
 

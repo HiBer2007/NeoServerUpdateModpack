@@ -29,13 +29,13 @@ translation_of: /zh/1.0.9/extensions/client-bridge/index.md
 
 | Item | Value |
 |---|---|
-| Version | `0.4.7` (current) |
+| Version | `0.4.8` (current) |
 | Dependencies | HMCL 3.17.2 / FLF API 2.x |
 | Java | Same as HMCL runtime (17+) |
 
 ## Address selection
 
-Since 0.4.7 the bridge probes multiple `repository.urls[]` **in parallel** (`git ls-remote`) and prefers the lowest latency; each address has its own timeout and failure/timeout falls back to the next. Existing checkouts are reused via `git remote set-url`; it never clones one copy per address.
+Since 0.4.8 the bridge probes multiple `repository.urls[]` **in parallel** (`git ls-remote`) and prefers the lowest latency; each address has its own timeout and failure/timeout falls back to the next. Existing checkouts are reused via `git remote set-url`; it never clones one copy per address.
 
 Optional `.hmcl/nsum/repo.properties`:
 
