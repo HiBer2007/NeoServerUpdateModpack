@@ -1,5 +1,5 @@
 # Captures the documentation screenshot set from the local deploy build.
-# Requires: build/deploy populated, K:\nsum_docs_demo_repo (demo workspace), installer exe present.
+# Requires: build/deploy populated, K:\NeoServerUpdateModpack\local\nsum_docs_demo_repo (demo workspace), installer exe present.
 
 param(
     [string]$Out = (Join-Path $PSScriptRoot '..\docs\assets\screenshots')
@@ -106,7 +106,7 @@ Start-Sleep -Seconds 7
 $script:hwnd = [DocShot]::Best([uint32]$p.Id)
 $root = $ae::FromHandle($script:hwnd)
 Invoke-Element $root '打开本地仓库目录'
-Set-Edits $root @('K:\nsum_docs_demo_repo')
+Set-Edits $root @('K:\NeoServerUpdateModpack\local\nsum_docs_demo_repo')
 Save-Shot $script:hwnd 'screen-main-repo.png'
 Invoke-Element $root '下一步'
 Start-Sleep -Seconds 3
@@ -123,7 +123,7 @@ Save-Shot $script:hwnd 'screen-main-export-type.png'
 Select-Card $root 'nsum (.nsumpack)'
 Invoke-Element $root '下一步'
 Start-Sleep -Seconds 3
-Set-Edits $root @('K:\nsum_docs_build\wizard_out')
+Set-Edits $root @('K:\NeoServerUpdateModpack\local\nsum_docs_build\wizard_out')
 Save-Shot $script:hwnd 'screen-main-export-dir.png'
 Invoke-Element $root '下一步'
 Start-Sleep -Seconds 3
@@ -144,7 +144,7 @@ Save-Shot $script:hwnd 'screen-main-done.png'
 try { $p.Kill() } catch {}
 
 # ---------------- editor ----------------
-$p = Start-Process 'K:\NeoServerUpdateModpack\build\deploy\NeoWorkspaceEditor.exe' -ArgumentList 'K:\nsum_docs_demo_repo' -PassThru
+$p = Start-Process 'K:\NeoServerUpdateModpack\build\deploy\NeoWorkspaceEditor.exe' -ArgumentList 'K:\NeoServerUpdateModpack\local\nsum_docs_demo_repo' -PassThru
 Start-Sleep -Seconds 10
 $hwnd2 = [DocShot]::Best([uint32]$p.Id)
 $root2 = $ae::FromHandle($hwnd2)

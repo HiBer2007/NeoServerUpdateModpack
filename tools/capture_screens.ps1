@@ -80,5 +80,5 @@ function Shot($exe, $argList, $file, $wait = 8, $preWait = 0, $preClick = "") {
 
 $deploy = 'K:\NeoServerUpdateModpack\build\deploy'
 Shot (Join-Path $deploy 'NeoServerUpdateModpack.exe') @() 'screen-main-wizard.png' 8
-Shot (Join-Path $deploy 'NeoWorkspaceEditor.exe') @('K:\nsum_e2e\repo') 'screen-editor.png' 26
+Shot (Join-Path $deploy 'NeoWorkspaceEditor.exe') @('K:\NeoServerUpdateModpack\local\nsum_e2e\repo') 'screen-editor.png' 26
 Shot 'K:\NeoServerUpdateModpack\build_nsum_installer\NSUM_Installer_1.0.0.exe' @() 'screen-installer.png' 8 4 'OK'
