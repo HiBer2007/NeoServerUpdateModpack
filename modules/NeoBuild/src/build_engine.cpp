@@ -508,7 +508,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
             }
 
             if (entry.relativePath.find(".pointer") != std::string::npos) {
-                auto pfile = fsu8::path(outputDir_) / entry.relativePath;
+                auto pfile = fsu8::path(outputDir_) / fsu8::path(entry.relativePath);
                 QFile qf(QString::fromStdString(pfile.u8string()));
                 if (!qf.open(QIODevice::ReadOnly | QIODevice::Text)) {
                     CLogger::Warn("Cannot read pointer file: {}", entry.relativePath);
@@ -545,7 +545,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
                                     stem = stem.substr(0, dotPos);
                                 }
 
-                                std::string destPath = (fsu8::path(outputDir_) / stem).u8string();
+                                std::string destPath = (fsu8::path(outputDir_) / fsu8::path(stem)).u8string();
                                 fs::create_directories(fsu8::path(destPath).parent_path());
                                 std::error_code ec;
                                 fs::copy_file(cachedFile, destPath,
@@ -574,7 +574,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
                             stem = stem.substr(0, dotPos);
                         }
 
-                        std::string destPath = (fsu8::path(outputDir_) / stem).u8string();
+                        std::string destPath = (fsu8::path(outputDir_) / fsu8::path(stem)).u8string();
                         fs::create_directories(fsu8::path(destPath).parent_path());
                         std::error_code ec;
                         fs::copy_file(dlResult.cachedPath, destPath,
@@ -611,7 +611,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
                 continue;
             }
 
-            std::string destPath = (fsu8::path(outputDir_) / rel).u8string();
+            std::string destPath = (fsu8::path(outputDir_) / fsu8::path(rel)).u8string();
             fs::create_directories(fsu8::path(destPath).parent_path());
             std::error_code ec;
             fs::copy_file(dlResult.cachedPath, destPath,

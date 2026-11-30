@@ -2,6 +2,7 @@
 #include <plugin_log_sink.h>
 #include <logger.h>
 #include <build_engine.h>
+#include <path_utf8.h>
 #include <umd_generator.h>
 
 #include <filesystem>
@@ -33,13 +34,13 @@ public:
         NeoBuild::BuildEngine engine;
         std::string wsJson = target.workspace_json;
         if (wsJson.empty()) {
-            wsJson = (fs::path(target.workspace_path) / "workspace.json").string();
+            wsJson = (fsu8::path(target.workspace_path) / "workspace.json").u8string();
         }
 
         std::string staging = target.staging_dir;
         if (staging.empty()) {
-            staging = (fs::path(target.cache_dir).parent_path()
-                / "staging" / target.branch).string();
+            staging = (fsu8::path(target.cache_dir).parent_path()
+                / "staging" / fsu8::path(target.branch)).u8string();
         }
 
         if (!engine.init(wsJson, target.cache_dir, staging)) {

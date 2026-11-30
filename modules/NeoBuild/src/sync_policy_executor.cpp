@@ -248,13 +248,13 @@ struct ExecutorImpl {
     // 目标是否存在（且是文件）
     bool targetExists(const std::string& rel) const
     {
-        return fs::is_regular_file(fsu8::path(targetDir) / rel);
+        return fs::is_regular_file(fsu8::path(targetDir) / fsu8::path(rel));
     }
 
     bool copyIfNeeded(const std::string& rel, bool overwrite)
     {
-        std::string srcPath = (fsu8::path(sourceDir) / rel).u8string();
-        std::string dstPath = (fsu8::path(targetDir) / rel).u8string();
+        std::string srcPath = (fsu8::path(sourceDir) / fsu8::path(rel)).u8string();
+        std::string dstPath = (fsu8::path(targetDir) / fsu8::path(rel)).u8string();
 
         if (!overwrite && targetExists(rel)) {
             ++result.skippedFiles;
@@ -288,8 +288,8 @@ struct ExecutorImpl {
 
     void mergeFile(const std::string& rel, const NeoWorkspace::SyncPolicyFile& filePolicy)
     {
-        std::string srcPath = (fsu8::path(sourceDir) / rel).u8string();
-        std::string dstPath = (fsu8::path(targetDir) / rel).u8string();
+        std::string srcPath = (fsu8::path(sourceDir) / fsu8::path(rel)).u8string();
+        std::string dstPath = (fsu8::path(targetDir) / fsu8::path(rel)).u8string();
 
         std::string localContent;
         if (targetExists(rel)) {
@@ -416,7 +416,7 @@ struct ExecutorImpl {
             if (isModsScope(scope) && hasModsMirror) continue;
 
             std::error_code ec;
-            fs::path scopePath = fsu8::path(targetDir) / scope;
+            fs::path scopePath = fsu8::path(targetDir) / fsu8::path(scope);
             if (!fsu8::exists(scopePath)) continue;
 
             for (auto it = fs::recursive_directory_iterator(
@@ -549,7 +549,7 @@ struct ExecutorImpl {
                     continue;
                 }
 
-                std::string libPath = (customLib / name).u8string();
+                std::string libPath = (customLib / fsu8::path(name)).u8string();
                 if (fsu8::exists(libPath)) {
                     std::error_code r;
                     fs::remove(entry.path(), r);
@@ -593,7 +593,7 @@ struct ExecutorImpl {
                     continue;
                 }
 
-                std::string dstPath = (targetMods / name).u8string();
+                std::string dstPath = (targetMods / fsu8::path(name)).u8string();
                 if (fsu8::exists(dstPath)) continue;
 
                 bool conflict = false;
@@ -643,7 +643,7 @@ struct ExecutorImpl {
         }
 
         std::error_code ec;
-        fs::create_directories(targetDir, ec);
+        fs::create_directories(fsu8::path(targetDir), ec);
         if (ec) {
             result.success = false;
             result.warnings.push_back("Sync failed (cannot create target dir): "
