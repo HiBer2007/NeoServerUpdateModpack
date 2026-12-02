@@ -27,9 +27,14 @@ namespace fs = std::filesystem;
 std::string getAppDataDir()
 {
 #ifdef _WIN32
-    char path[MAX_PATH];
-    if (SUCCEEDED(SHGetFolderPathA(nullptr, CSIDL_LOCAL_APPDATA, nullptr,
-        SHGFP_TYPE_CURRENT, path))) {
+    wchar_t wpath[MAX_PATH] = {};
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr,
+        SHGFP_TYPE_CURRENT, wpath))) {
+        const int len = WideCharToMultiByte(CP_UTF8, 0, wpath, -1, nullptr, 0, nullptr, nullptr);
+        std::string path(len > 1 ? static_cast<size_t>(len - 1) : 0, 0);
+        if (len > 1) {
+            WideCharToMultiByte(CP_UTF8, 0, wpath, -1, path.data(), len, nullptr, nullptr);
+        }
         return (fsu8::path(path) / "NeoServerUpdateModpack").u8string();
     }
     return (fsu8::path(QStandardPaths::writableLocation(
@@ -56,9 +61,14 @@ std::string getCacheDir()
 std::string getConfigDir()
 {
 #ifdef _WIN32
-    char path[MAX_PATH];
-    if (SUCCEEDED(SHGetFolderPathA(nullptr, CSIDL_APPDATA, nullptr,
-        SHGFP_TYPE_CURRENT, path))) {
+    wchar_t wpath[MAX_PATH] = {};
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr,
+        SHGFP_TYPE_CURRENT, wpath))) {
+        const int len = WideCharToMultiByte(CP_UTF8, 0, wpath, -1, nullptr, 0, nullptr, nullptr);
+        std::string path(len > 1 ? static_cast<size_t>(len - 1) : 0, 0);
+        if (len > 1) {
+            WideCharToMultiByte(CP_UTF8, 0, wpath, -1, path.data(), len, nullptr, nullptr);
+        }
         return (fsu8::path(path) / "NeoServerUpdateModpack").u8string();
     }
     return (fsu8::path(QStandardPaths::writableLocation(
@@ -80,7 +90,7 @@ std::string getConfigDir()
 std::string getTempDir()
 {
     return QStandardPaths::writableLocation(
-        QStandardPaths::TempLocation).toStdString();
+        QStandardPaths::TempLocation).toUtf8().toStdString();
 }
 
 std::string getDefaultWorkspaceDir()

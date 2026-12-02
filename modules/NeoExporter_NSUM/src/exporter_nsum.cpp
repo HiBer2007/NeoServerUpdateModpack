@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include <IModpackExporter.h>
 #include <plugin_log_sink.h>
 #include <logger.h>
@@ -232,7 +233,7 @@ public:
         NeoBuild::BuildEngine engine;
         std::string wsJson = target.workspace_json;
         if (wsJson.empty()) {
-            wsJson = (fs::path(target.workspace_path) / "workspace.json").string();
+            wsJson = (fsu8::path(target.workspace_path) / "workspace.json").string();
         }
         if (!engine.init(wsJson, target.cache_dir, target.output_path)) {
             NeoCore::BuildResult r;

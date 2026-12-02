@@ -60,16 +60,16 @@ const std::string fname = entry.path().filename().u8string();
                 metaSuffix.size(), metaSuffix) != 0) continue;
 
         fs::path dllPath = entry.path().parent_path()
-            / (fname.substr(0, fname.size() - metaSuffix.size()) + ".dll");
+            / fsu8::path(fname.substr(0, fname.size() - metaSuffix.size()) + ".dll");
 
 #if defined(__linux__) || defined(__APPLE__)
         const std::string stem = fname.substr(0, fname.size() - metaSuffix.size());
 #ifdef __linux__
-        fs::path soPath = entry.path().parent_path() / ("lib" + stem + ".so");
-        if (!fsu8::exists(soPath)) soPath = entry.path().parent_path() / (stem + ".so");
+        fs::path soPath = entry.path().parent_path() / fsu8::path("lib" + stem + ".so");
+        if (!fsu8::exists(soPath)) soPath = entry.path().parent_path() / fsu8::path(stem + ".so");
 #else
-        fs::path soPath = entry.path().parent_path() / ("lib" + stem + ".dylib");
-        if (!fsu8::exists(soPath)) soPath = entry.path().parent_path() / (stem + ".dylib");
+        fs::path soPath = entry.path().parent_path() / fsu8::path("lib" + stem + ".dylib");
+        if (!fsu8::exists(soPath)) soPath = entry.path().parent_path() / fsu8::path(stem + ".dylib");
 #endif
         if (!fsu8::exists(dllPath) && fsu8::exists(soPath)) {
             dllPath = soPath;

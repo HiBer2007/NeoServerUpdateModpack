@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include <IConfigParser.h>
 #include <plugin_log_sink.h>
 
@@ -16,7 +17,7 @@ namespace {
 
 static std::string read_file_content(const std::string& filepath)
 {
-    std::ifstream file(filepath);
+    std::ifstream file(fsu8::path(filepath));
     if (!file.is_open()) {
         return {};
     }

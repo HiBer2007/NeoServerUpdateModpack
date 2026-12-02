@@ -374,7 +374,7 @@ bool PointerDownloader::isCached(const std::string& cacheDir,
 std::string PointerDownloader::cachePath(const std::string& cacheDir,
     const std::string& sha256) const
 {
-    return (fsu8::path(cacheDir) / sha256).u8string();
+    return (fsu8::path(cacheDir) / fsu8::path(sha256)).u8string();
 }
 
 bool PointerDownloader::validateFile(const std::string& filepath,

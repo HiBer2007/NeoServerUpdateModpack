@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "sync_engine.h"
 #include <filesystem>
 #include <fstream>
@@ -28,14 +29,14 @@ bool SyncEngine::init(const std::string& targetDir, const std::string& cacheDir)
         std::replace(cacheDir_.begin(), cacheDir_.end(), '\\', '/');
 
         std::error_code ec;
-        fs::create_directories(targetDir_, ec);
+        fs::create_directories(fsu8::path(targetDir_), ec);
         if (ec) {
             CLogger::Error("SyncEngine: Cannot create target directory '{}': {}",
                 targetDir_, ec.message());
             return false;
         }
 
-        fs::create_directories(cacheDir_, ec);
+        fs::create_directories(fsu8::path(cacheDir_), ec);
         if (ec) {
             CLogger::Error("SyncEngine: Cannot create cache directory '{}': {}",
                 cacheDir_, ec.message());
@@ -100,20 +101,20 @@ SyncResult SyncEngine::syncFile(const std::string& sourcePath,
 
         storeInCacheFile(computedHash, sourcePath);
 
-        fs::path targetPath = fs::path(targetDir_) / relPath;
+        fs::path targetPath = fsu8::path(targetDir_) / fsu8::path(relPath);
         std::error_code ec;
 
         fs::create_directories(targetPath.parent_path(), ec);
         if (ec) {
             result.failedFiles = 1;
             result.messages.push_back(
-                "Cannot create directory: " + targetPath.parent_path().string());
+                "Cannot create directory: " + targetPath.parent_path().u8string());
             CLogger::Error("SyncEngine: Cannot create parent dir for {}: {}",
                 relPath, ec.message());
             return result;
         }
 
-        if (!copyFileSafe(sourcePath, targetPath.string())) {
+        if (!copyFileSafe(sourcePath, targetPath.u8string())) {
             result.failedFiles = 1;
             result.messages.push_back("Failed to copy: " + relPath);
             return result;
@@ -146,7 +147,7 @@ bool SyncEngine::hasCachedFile(const std::string& sha256) const
 
 std::string SyncEngine::cacheFilePath(const std::string& sha256) const
 {
-    std::string path = (fs::path(cacheDir_) / sha256).string();
+    std::string path = (fsu8::path(cacheDir_) / fsu8::path(sha256)).u8string();
     std::replace(path.begin(), path.end(), '\\', '/');
     return path;
 }
@@ -317,17 +318,17 @@ SyncResult SyncEngine::syncConfig(const std::string& configPath,
         std::string relPath = configPath;
         std::replace(relPath.begin(), relPath.end(), '\\', '/');
 
-        fs::path targetPath = fs::path(targetDir_) / relPath;
+        fs::path targetPath = fsu8::path(targetDir_) / fsu8::path(relPath);
         std::error_code ec;
         fs::create_directories(targetPath.parent_path(), ec);
         if (ec) {
             result.failedFiles = 1;
             result.messages.push_back(
-                "Cannot create directory for config: " + targetPath.parent_path().string());
+                "Cannot create directory for config: " + targetPath.parent_path().u8string());
             return result;
         }
 
-        if (!writeFileSafe(targetPath.string(), merged)) {
+        if (!writeFileSafe(targetPath.u8string(), merged)) {
             result.failedFiles = 1;
             result.messages.push_back("Failed to write merged config: " + relPath);
             return result;
@@ -406,7 +407,7 @@ void SyncEngine::cleanCache()
 std::string SyncEngine::computeSha256(const std::string& filepath) const
 {
     try {
-        QFile file(QString::fromStdString(filepath));
+        QFile file(QString::fromUtf8(filepath.data(), static_cast<int>(filepath.size())));
         if (!file.open(QIODevice::ReadOnly)) {
             CLogger::Error("SyncEngine: Cannot open file for hash: {}", filepath);
             return "";
@@ -462,8 +463,8 @@ bool SyncEngine::copyFileSafe(const std::string& src, const std::string& dst)
         std::replace(normSrc.begin(), normSrc.end(), '\\', '/');
         std::replace(normDst.begin(), normDst.end(), '\\', '/');
 
-        QString srcPath = QString::fromStdString(normSrc);
-        QString dstPath = QString::fromStdString(normDst);
+        QString srcPath = QString::fromUtf8(normSrc.data(), static_cast<int>(normSrc.size()));
+        QString dstPath = QString::fromUtf8(normDst.data(), static_cast<int>(normDst.size()));
 
         QFileInfo srcInfo(srcPath);
         if (!srcInfo.exists() || !srcInfo.isFile()) {
@@ -477,7 +478,7 @@ bool SyncEngine::copyFileSafe(const std::string& src, const std::string& dst)
         }
 
         std::error_code ec;
-        fs::path parentDir = fs::path(normDst).parent_path();
+        fs::path parentDir = fsu8::path(normDst).parent_path();
         fs::create_directories(parentDir, ec);
         if (ec) {
             CLogger::Error("SyncEngine: Cannot create parent directory for copy: {} -> {}",
@@ -542,7 +543,7 @@ bool SyncEngine::writeFileSafe(const std::string& path, const std::string& conte
         std::string normPath = path;
         std::replace(normPath.begin(), normPath.end(), '\\', '/');
 
-        fs::path parentDir = fs::path(normPath).parent_path();
+        fs::path parentDir = fsu8::path(normPath).parent_path();
         std::error_code ec;
         fs::create_directories(parentDir, ec);
         if (ec) {
@@ -551,7 +552,7 @@ bool SyncEngine::writeFileSafe(const std::string& path, const std::string& conte
             return false;
         }
 
-        QString qPath = QString::fromStdString(normPath);
+        QString qPath = QString::fromUtf8(normPath.data(), static_cast<int>(normPath.size()));
         QString tmpPath = qPath + ".tmp_" + QString::number(
             std::chrono::steady_clock::now().time_since_epoch().count());
 

@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QProcess>
 #include <QStringList>
+#include <path_utf8.h>
 
 /// 运行时 Git 配置。
 ///
@@ -41,7 +42,7 @@ struct InstallConfig {
             test.start(candidate, {"--version"});
             test.waitForFinished(8000);
             if (test.exitCode() == 0) {
-                return candidate.toStdString();
+                return candidate.toUtf8().toStdString();
             }
         }
         return {};
@@ -51,7 +52,7 @@ struct InstallConfig {
     {
         if (exe.empty()) return {};
         QProcess test;
-        test.start(QString::fromStdString(exe), {"--version"});
+        test.start(QString::fromUtf8(exe.data(), static_cast<int>(exe.size())), {"--version"});
         test.waitForFinished(15000);
         if (test.exitCode() != 0) return {};
         return QString::fromUtf8(test.readAllStandardOutput()).trimmed().toStdString();
@@ -65,13 +66,13 @@ struct InstallConfig {
         QStringList searchPaths = { exeDir + "/install.conf", exeDir + "/../install.conf" };
         std::string confPath;
         for (auto& p : searchPaths) {
-            if (QFileInfo::exists(p)) { confPath = p.toStdString(); break; }
+            if (QFileInfo::exists(p)) { confPath = p.toUtf8().toStdString(); break; }
         }
 
         std::string confGitPath;
         bool confUseSystemGit = false;
         if (!confPath.empty()) {
-            std::ifstream f(confPath);
+            std::ifstream f(fsu8::path(confPath));
             std::string line;
             std::unordered_map<std::string, std::string> kv;
             while (std::getline(f, line)) {
@@ -105,7 +106,7 @@ struct InstallConfig {
 
         // 1. install.conf 里记录的内置 git
         if (!confGitPath.empty() && confGitPath != "git"
-            && QFileInfo::exists(QString::fromStdString(confGitPath))) {
+            && QFileInfo::exists(QString::fromUtf8(confGitPath.data(), static_cast<int>(confGitPath.size())))) {
             std::string version = probeVersion(confGitPath);
             if (!version.empty()) {
                 cfg.gitPath = confGitPath;
@@ -152,7 +153,7 @@ struct InstallConfig {
             "NSUM 内置 Git 应位于 <安装目录>/tools/git（MinGit 或 PortableGit）。\n"
             "已检查：\n"
             "  - install.conf 的 git_path\n"
-            "  - " + QDir(exeDir).absoluteFilePath("tools/git").toStdString() + "\n"
+            "  - " + QDir(exeDir).absoluteFilePath("tools/git").toUtf8().toStdString() + "\n"
             "  - " + QDir(exeDir).absoluteFilePath("../tools/git").toStdString() + "\n\n"
             "修复：运行 NeoServerUpdateModpack.exe exec git-update 下载/更新内置 Git，"
             "或重跑安装器的「修复」。";

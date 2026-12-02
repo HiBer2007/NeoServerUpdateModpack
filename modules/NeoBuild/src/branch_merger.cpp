@@ -17,7 +17,7 @@ BranchMerger::BranchMerger() = default;
 NeoWorkspace::BranchManifest BranchMerger::loadManifest(const std::string& dir)
 {
     std::string path = dir + "/branch_manifest.json";
-    std::ifstream f(path);
+    std::ifstream f(fsu8::path(path));
     if (!f.is_open()) return {};
     try {
         auto j = nlohmann::json::parse(f);
@@ -30,7 +30,7 @@ void BranchMerger::saveManifest(const std::string& dir,
     const NeoWorkspace::BranchManifest& manifest)
 {
     std::string path = dir + "/branch_manifest.json";
-    std::ofstream f(path);
+    std::ofstream f(fsu8::path(path));
     f << manifest.toJson().dump(2) << std::endl;
 }
 
@@ -47,7 +47,7 @@ MergeResult BranchMerger::merge(const std::vector<BranchLayer>& layers,
 
     try {
         std::error_code ec;
-        fs::create_directories(outputDir, ec);
+        fs::create_directories(fsu8::path(outputDir), ec);
 
         for (size_t i = 0; i < layers.size(); ++i) {
             if (cancelToken && cancelToken->is_cancelled()) {
@@ -83,7 +83,7 @@ MergeResult BranchMerger::mergeDirectories(const std::string& parentDir,
     MergeResult result;
     try {
         std::error_code ec;
-        fs::create_directories(outputDir, ec);
+        fs::create_directories(fsu8::path(outputDir), ec);
 
         std::string overridesDir = childDir + "/.overrides";
         auto manifest = loadManifest(childDir);
@@ -127,7 +127,7 @@ bool BranchMerger::copyFileSilent(const std::string& src, const std::string& dst
         fs::copy_options opts = overwrite
             ? fs::copy_options::overwrite_existing : fs::copy_options::none;
         std::error_code ec;
-        fs::copy_file(src, dst, opts, ec);
+        fs::copy_file(fsu8::path(src), fsu8::path(dst), opts, ec);
         if (ec) {
             CLogger::Warn("BranchMerger: copy failed {} -> {}: {}", src, dst, ec.message());
             return false;
@@ -151,7 +151,7 @@ void BranchMerger::copyDirectoryWithManifest(const std::string& srcDir,
     NeoCore::CancelToken* cancelToken)
 {
     std::error_code ec;
-    fs::create_directories(dstDir, ec);
+    fs::create_directories(fsu8::path(dstDir), ec);
 
     for (const auto& entry : fs::recursive_directory_iterator(fsu8::path(srcDir),
         fs::directory_options::skip_permission_denied)) {
@@ -168,7 +168,7 @@ void BranchMerger::copyDirectoryWithManifest(const std::string& srcDir,
         NeoWorkspace::FileMarker marker = (it != manifest.markers.end())
             ? it->second : NeoWorkspace::FileMarker::None;
 
-        fs::path dst = fsu8::path(dstDir) / relStr;
+        fs::path dst = fsu8::path(dstDir) / fsu8::path(relStr);
 
         if (marker == NeoWorkspace::FileMarker::Delete) {
             if (fsu8::exists(dst)) {

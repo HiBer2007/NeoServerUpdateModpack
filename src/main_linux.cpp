@@ -59,7 +59,7 @@ static void crashSignalHandler(int sig)
 
 static void installCrashHandler()
 {
-    std::string dir = QCoreApplication::applicationDirPath().toStdString() + "/crash-report";
+    std::string dir = QCoreApplication::applicationDirPath().toUtf8().toStdString() + "/crash-report";
     std::snprintf(g_crashDir, sizeof(g_crashDir), "%s", dir.c_str());
     mkdir(g_crashDir, 0755);
     struct sigaction action;
@@ -87,7 +87,7 @@ static void printBanner(std::ostream& os = std::cout)
 static bool verifyRuntimeEnvironment(bool quiet)
 {
     std::vector<std::string> missing;
-    const std::string exeDir = QCoreApplication::applicationDirPath().toStdString();
+    const std::string exeDir = QCoreApplication::applicationDirPath().toUtf8().toStdString();
     auto checkDir = [&](const std::string& dir, const std::string& desc) {
         if (!fs::exists(fs::u8path(dir)) || !fs::is_directory(fs::u8path(dir))) {
             missing.push_back("[" + desc + "] Directory not found: " + dir);
@@ -161,7 +161,7 @@ int main(int argc, char* argv[])
     cliOut << "[INIT] Git: " << cfg.gitPath << " ("
            << (cfg.useSystemGit ? "system" : "bundled") << ")" << std::endl;
     cliOut << "[INIT] Working directory: "
-           << QCoreApplication::applicationDirPath().toStdString() << std::endl;
+           << QCoreApplication::applicationDirPath().toUtf8().toStdString() << std::endl;
 
     verifyRuntimeEnvironment(false);
 

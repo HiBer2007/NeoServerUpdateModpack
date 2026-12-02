@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "serverconfig_rules_editor.h"
 
 #include <QVBoxLayout>
@@ -490,7 +491,7 @@ void ServerConfigRulesEditor::onSave()
         globle["description"] = globleDescription_.toStdString();
     }
     {
-        std::ofstream f((ruleDir() + QStringLiteral("/globle.json")).toStdString());
+        std::ofstream f(fsu8::path((ruleDir() + QStringLiteral("/globle.json")).toStdString()));
         if (!f.is_open()) {
             QMessageBox::warning(this, QString::fromUtf8("\u4fdd\u5b58\u5931\u8d25"),
                 QString::fromUtf8("\u65e0\u6cd5\u5199\u5165 globle.json\u3002"));
@@ -530,7 +531,7 @@ void ServerConfigRulesEditor::onSave()
     nlohmann::json list;
     list["files"] = files;
     {
-        std::ofstream f((ruleDir() + QStringLiteral("/list.json")).toStdString());
+        std::ofstream f(fsu8::path((ruleDir() + QStringLiteral("/list.json")).toStdString()));
         if (!f.is_open()) {
             QMessageBox::warning(this, QString::fromUtf8("\u4fdd\u5b58\u5931\u8d25"),
                 QString::fromUtf8("\u65e0\u6cd5\u5199\u5165 list.json\u3002"));

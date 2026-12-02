@@ -346,8 +346,8 @@ bool ServerConfigSync::syncOverwrite(const ServerConfigEntry& entry,
     }
 
     std::error_code ec;
-    fs::path backupPath = entry.configPath + ".backup";
-    fs::copy_file(entry.configPath, backupPath,
+    fs::path backupPath = fsu8::path(entry.configPath + ".backup");
+    fs::copy_file(fsu8::path(entry.configPath), backupPath,
         fs::copy_options::overwrite_existing, ec);
     if (ec) {
         CLogger::Warn("ServerConfigSync: cannot create backup for {}",
@@ -362,7 +362,7 @@ bool ServerConfigSync::syncOverwrite(const ServerConfigEntry& entry,
     } else {
         if (fsu8::exists(backupPath)) {
             std::error_code rec;
-            fs::copy_file(backupPath, entry.configPath,
+            fs::copy_file(backupPath, fsu8::path(entry.configPath),
                 fs::copy_options::overwrite_existing, rec);
             fs::remove(backupPath, rec);
         }
@@ -378,7 +378,7 @@ bool ServerConfigSync::syncPartial(const ServerConfigEntry& entry,
 
     NeoCore::PluginLoader loader;
     std::string parsersDir = (fs::u8path(
-        QCoreApplication::applicationDirPath().toStdString()) / "parsers").u8string();
+        QCoreApplication::applicationDirPath().toUtf8().toStdString()) / "parsers").u8string();
     if (fsu8::exists(parsersDir)) {
         loader.ScanDirectory(parsersDir);
     }

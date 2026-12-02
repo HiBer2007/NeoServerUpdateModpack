@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "modpack_content_ide.h"
 
 #include "folder_policy_editor.h"
@@ -220,7 +221,7 @@ bool updateFileManifest(const QString& bcDir, const QString& branch,
         j["file_manifest"] = nlohmann::json::object();
     }
     j["file_manifest"][relPath.toStdString()] = sha.toStdString();
-    std::ofstream f(filePath.toStdString());
+    std::ofstream f(fsu8::path(filePath.toStdString()));
     if (!f.is_open()) return false;
     f << j.dump(2) << std::endl;
     f.close();
@@ -245,7 +246,7 @@ void removeFromFileManifest(const QString& bcDir, const QString& branch,
     if (!j.is_object()) return;
     if (j.contains("file_manifest") && j["file_manifest"].is_object()) {
         j["file_manifest"].erase(relPath.toStdString());
-        std::ofstream f(filePath.toStdString());
+        std::ofstream f(fsu8::path(filePath.toStdString()));
         if (f.is_open()) {
             f << j.dump(2) << std::endl;
             f.close();
@@ -346,8 +347,8 @@ void writeBranchManifest(const QString& branchDir,
     }
     nlohmann::json j;
     j["markers"] = m;
-    std::ofstream f((branchDir + QStringLiteral("/branch_manifest.json"))
-        .toStdString());
+    std::ofstream f(fsu8::path((branchDir + QStringLiteral("/branch_manifest.json"))
+        .toStdString()));
     if (f.is_open()) {
         f << j.dump(2) << std::endl;
         f.close();
@@ -2398,7 +2399,7 @@ void ModpackContentIde::createServerConfigFolder()
             nlohmann::json globle;
             globle["default_mode"] = "full";
             globle["folder_mode"] = "mirror";
-            std::ofstream f((ruleDir + QStringLiteral("/globle.json")).toStdString());
+            std::ofstream f(fsu8::path((ruleDir + QStringLiteral("/globle.json")).toStdString()));
             if (f.is_open()) {
                 f << globle.dump(2) << std::endl;
                 f.close();
@@ -2407,7 +2408,7 @@ void ModpackContentIde::createServerConfigFolder()
         {
             nlohmann::json list;
             list["files"] = nlohmann::json::object();
-            std::ofstream f((ruleDir + QStringLiteral("/list.json")).toStdString());
+            std::ofstream f(fsu8::path((ruleDir + QStringLiteral("/list.json")).toStdString()));
             if (f.is_open()) {
                 f << list.dump(2) << std::endl;
                 f.close();

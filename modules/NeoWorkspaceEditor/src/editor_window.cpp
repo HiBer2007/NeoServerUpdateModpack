@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "editor_window.h"
 
 #include <editor_extension_registry.h>
@@ -879,7 +880,7 @@ void EditorWindow::connectSignals()
             QDir().mkpath(QString::fromStdString(dir));
             nlohmann::json j;
             {
-                std::ifstream f(filePath);
+                std::ifstream f(fsu8::path(filePath));
                 if (f.is_open()) {
                     try { j = nlohmann::json::parse(f); } catch (...) {}
                 }
@@ -1052,7 +1053,7 @@ bool EditorWindow::loadWorkspace(const std::string& dirPath, RepoSource source)
             ws["git"]["default_branch"] = "main";
             ws["branches"] = nlohmann::json::array();
             ws["file_manifest"] = nlohmann::json::object();
-            std::ofstream f(wsPath.toStdString());
+            std::ofstream f(fsu8::path(wsPath.toStdString()));
             f << ws.dump(2) << std::endl;
             f.close();
             hasWorkspace = true;
@@ -1158,7 +1159,7 @@ bool EditorWindow::loadWorkspace(const std::string& dirPath, RepoSource source)
                     auto [sho, she] = runGit({"show", "HEAD:workspace.json"}, 10000);
                     if (!sho.isEmpty() && sho.contains("\"workspace\"")) {
                 appendLog("  fetch OK");
-                        std::ofstream f(wsPath.toStdString());
+                        std::ofstream f(fsu8::path(wsPath.toStdString()));
                         f << sho.toStdString() << std::endl;
                         f.close();
                         runGit({"add", "workspace.json"});
@@ -1280,7 +1281,7 @@ bool EditorWindow::loadWorkspace(const std::string& dirPath, RepoSource source)
                     ws["git"]["default_branch"] = "main";
                     ws["branches"] = nlohmann::json::array();
                     ws["file_manifest"] = nlohmann::json::object();
-                    std::ofstream f(wsPath.toStdString());
+                    std::ofstream f(fsu8::path(wsPath.toStdString()));
                     f << ws.dump(2) << std::endl;
                     f.close();
                     foundWs = true;
@@ -1293,7 +1294,7 @@ bool EditorWindow::loadWorkspace(const std::string& dirPath, RepoSource source)
 
     setStage(25, QString::fromUtf8("\u540c\u6b65\u5b8c\u6210\uff0c\u89e3\u6790 workspace.json\u2026"));
 
-    std::ifstream file(wsPath.toStdString());
+    std::ifstream file(fsu8::path(wsPath.toStdString()));
     if (!file.is_open()) {
         QMessageBox::critical(this, "打开失败", "无法读取 workspace.json");
         return false;
@@ -1319,7 +1320,7 @@ bool EditorWindow::loadWorkspace(const std::string& dirPath, RepoSource source)
         if (!head.isEmpty() && head != "HEAD" && head.toStdString() != target) {
             auto result = git.checkout(dir.toStdString(), target);
             if (result.exitCode == 0) {
-                std::ifstream file2(wsPath.toStdString());
+                std::ifstream file2(fsu8::path(wsPath.toStdString()));
                 if (file2.is_open()) {
                     try {
                         workspaceConfig_ = nlohmann::json::parse(file2);
@@ -1421,7 +1422,7 @@ bool EditorWindow::saveWorkspace()
     }
 
     try {
-        std::ofstream file(currentFilePath_);
+        std::ofstream file(fsu8::path(currentFilePath_));
         if (!file.is_open()) {
             QMessageBox::critical(this, "\u4fdd\u5b58\u5931\u8d25", "\u65e0\u6cd5\u5199\u5165\u6587\u4ef6\uff0c\u68c0\u67e5\u6743\u9650\u3002");
             return false;
@@ -1989,7 +1990,7 @@ void EditorWindow::onExportBackup()
     if (filepath.isEmpty()) return;
 
     try {
-        std::ofstream file(filepath.toStdString());
+        std::ofstream file(fsu8::path(filepath.toStdString()));
         file << workspaceConfig_.dump(2) << std::endl;
         file.close();
         QMessageBox::information(this, "导出成功",
@@ -2156,7 +2157,7 @@ void EditorWindow::ensureBranchConfigs()
             entry["custom_mods"] = defaultConfig()["custom_mods"];
         }
 
-        std::ofstream f(filePath);
+        std::ofstream f(fsu8::path(filePath));
         f << entry.dump(2) << std::endl;
         f.close();
         branchConfigs_[name] = std::move(entry);
@@ -2182,7 +2183,7 @@ nlohmann::json EditorWindow::branchConfig(const std::string& name)
     std::string filePath = branchConfigDir() + "/" + name + ".json";
     QFileInfo fi(QString::fromStdString(filePath));
     if (fi.exists()) {
-        std::ifstream f(filePath);
+        std::ifstream f(fsu8::path(filePath));
         if (f.is_open()) {
             try {
                 auto j = nlohmann::json::parse(f);
@@ -2211,7 +2212,7 @@ void EditorWindow::saveBranchConfig(const std::string& name)
     std::string dir = branchConfigDir();
     QDir().mkpath(QString::fromStdString(dir));
     std::string filePath = dir + "/" + name + ".json";
-    std::ofstream f(filePath);
+    std::ofstream f(fsu8::path(filePath));
     f << it->second.dump(2) << std::endl;
     f.close();
     gitAddPaths({QString::fromStdString(filePath)});
@@ -2532,7 +2533,7 @@ void EditorWindow::onNewRepo()
     ws["file_manifest"] = nlohmann::json::object();
 
     QString wsPath = dir + "/workspace.json";
-    std::ofstream f(wsPath.toStdString());
+    std::ofstream f(fsu8::path(wsPath.toStdString()));
     f << ws.dump(2) << std::endl;
     f.close();
 
@@ -2678,7 +2679,7 @@ void EditorWindow::onCloneRepo()
                 ws["file_manifest"] = nlohmann::json::object();
 
                 QString wsPath = targetDir + "/workspace.json";
-                std::ofstream f(wsPath.toStdString());
+                std::ofstream f(fsu8::path(wsPath.toStdString()));
                 f << ws.dump(2) << std::endl;
                 f.close();
                 autoCommitAndPush(targetDir, url);

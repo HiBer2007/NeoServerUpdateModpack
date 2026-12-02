@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "build_page.h"
 #include "animated_progress.h"
 
@@ -203,9 +204,9 @@ void BuildPage::runBuildWorker()
     QStringList warnings;
     try {
         NeoBuild::ModpackExporter exporter;
-        std::string exportersDir = (fs::path(
-            QCoreApplication::applicationDirPath().toStdString()) / "exporters").string();
-        if (fs::exists(exportersDir)) {
+        std::string exportersDir = (fsu8::path(
+            QCoreApplication::applicationDirPath().toUtf8().toStdString()) / "exporters").u8string();
+        if (fsu8::exists(exportersDir)) {
             CLogger::Debug("Build: scanning exporter dir {}", exportersDir);
             exporter.scanExporters(exportersDir);
         }
@@ -223,7 +224,7 @@ void BuildPage::runBuildWorker()
 
         NeoCore::BuildTarget target;
         target.workspace_path = repoDir_.toStdString();
-        target.workspace_json = (fs::path(repoDir_.toStdString()) / "workspace.json").string();
+        target.workspace_json = (fsu8::path(repoDir_.toStdString()) / "workspace.json").u8string();
         target.cache_dir = NeoBuild::getCacheDir();
         target.branch = modpackBranch_.toStdString();
         target.sync_to_directory = (exportFormat_ == QLatin1String("hmcl"));

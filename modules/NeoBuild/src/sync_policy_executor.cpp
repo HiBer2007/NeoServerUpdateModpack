@@ -66,7 +66,7 @@ bool isSaveSyncSource(const std::string& rel)
 
 std::string computeSha256(const std::string& filepath)
 {
-    QFile f(QString::fromStdString(filepath));
+    QFile f(QString::fromUtf8(filepath.data(), static_cast<int>(filepath.size())));
     if (!f.open(QIODevice::ReadOnly)) {
         return "";
     }
@@ -85,7 +85,7 @@ std::string computeSha256(const std::string& filepath)
 
 std::string readFile(const std::string& filepath)
 {
-    QFile f(QString::fromStdString(filepath));
+    QFile f(QString::fromUtf8(filepath.data(), static_cast<int>(filepath.size())));
     if (!f.open(QIODevice::ReadOnly)) {
         return "";
     }
@@ -97,7 +97,7 @@ std::string readFile(const std::string& filepath)
 bool writeFile(const std::string& filepath, const std::string& content)
 {
     fs::create_directories(fsu8::path(filepath).parent_path());
-    QFile f(QString::fromStdString(filepath));
+    QFile f(QString::fromUtf8(filepath.data(), static_cast<int>(filepath.size())));
     if (!f.open(QIODevice::WriteOnly)) {
         return false;
     }
@@ -212,7 +212,7 @@ struct ExecutorImpl {
         hashes.clear();
         std::string hashPath = (fsu8::path(targetDir) / kHashesFile).u8string();
         try {
-            std::ifstream in(hashPath);
+            std::ifstream in(fsu8::path(hashPath));
             if (!in.is_open()) return;
             auto j = nlohmann::json::parse(in);
             if (j.is_object()) {
@@ -298,7 +298,7 @@ struct ExecutorImpl {
 
         NeoCore::PluginLoader loader;
         std::string parsers = (fsu8::path(
-            QCoreApplication::applicationDirPath().toStdString()) / "parsers").u8string();
+            QCoreApplication::applicationDirPath().toUtf8().toStdString()) / "parsers").u8string();
         if (fsu8::exists(parsers)) {
             loader.ScanDirectory(parsers);
         }
@@ -465,8 +465,8 @@ struct ExecutorImpl {
     // mods 严格镜像：harvest custom → 清除 .disabled → 复制库回 mods（冲突检测）
     void runModsMirror()
     {
-        fs::path sourceMods = fsu8::path(sourceDir) / modsScope;
-        fs::path targetMods = fsu8::path(targetDir) / modsScope;
+        fs::path sourceMods = fsu8::path(sourceDir) / fsu8::path(modsScope);
+        fs::path targetMods = fsu8::path(targetDir) / fsu8::path(modsScope);
         fs::path customLib = fsu8::path(targetDir) / kNsumDir / kCustomModsSub;
 
         std::error_code ec;
@@ -561,7 +561,7 @@ struct ExecutorImpl {
                 }
 
                 std::error_code r;
-                fs::rename(entry.path(), libPath, r);
+                fs::rename(entry.path(), fsu8::path(libPath), r);
                 if (r) {
                     r.clear();
                     if (!copyFile(entry.path().u8string(), libPath)) {
@@ -616,7 +616,7 @@ struct ExecutorImpl {
                 std::error_code r;
                 fs::create_directories(targetMods, r);
                 r.clear();
-                fs::copy_file(entry.path(), dstPath,
+                fs::copy_file(entry.path(), fsu8::path(dstPath),
                     fs::copy_options::overwrite_existing, r);
                 if (r) {
                     result.warnings.push_back(

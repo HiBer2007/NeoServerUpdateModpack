@@ -8,6 +8,7 @@
 #include <QDirIterator>
 #include <QFileInfo>
 #include <logger.h>
+#include <path_utf8.h>
 
 namespace NeoWorkspace {
 
@@ -26,7 +27,7 @@ WorkspaceManager::~WorkspaceManager()
 bool WorkspaceManager::loadFromFile(const std::string& configPath)
 {
     try {
-        std::ifstream file(configPath);
+        std::ifstream file(fsu8::path(configPath));
         if (!file.is_open()) {
             CLogger::Error("WorkspaceManager: Cannot open config file: {}", configPath);
             return false;
@@ -652,7 +653,7 @@ BranchManifest WorkspaceManager::loadBranchManifest(const std::string& branchNam
     if (dir.empty()) return {};
 
     std::string path = dir + "/branch_manifest.json";
-    std::ifstream f(path);
+    std::ifstream f(fsu8::path(path));
     if (!f.is_open()) return {branchName, {}};
 
     try {
@@ -670,7 +671,7 @@ void WorkspaceManager::saveBranchManifest(const std::string& branchName,
     QDir().mkpath(QString::fromStdString(dir));
 
     std::string path = dir + "/branch_manifest.json";
-    std::ofstream f(path);
+    std::ofstream f(fsu8::path(path));
     f << manifest.toJson().dump(2) << std::endl;
 }
 

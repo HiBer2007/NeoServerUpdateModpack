@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "file_scanner.h"
 #include <filesystem>
 #include <fstream>
@@ -31,7 +32,7 @@ std::vector<FileEntry> FileScanner::scanDirectory(const std::string& rootDir,
             return entries;
         }
 
-        fs::path root = fs::absolute(rootDir);
+        fs::path root = fs::absolute(fsu8::path(rootDir));
         if (!fs::exists(root) || !fs::is_directory(root)) {
             CLogger::Error("FileScanner: Root directory does not exist or is not a directory: {}",
                 rootDir);
@@ -69,12 +70,12 @@ std::vector<FileEntry> FileScanner::scanDirectory(const std::string& rootDir,
                 fe.isPointer = entry.path().extension() == ".pointer";
                 fe.lastModified = 0;
 
-                QFileInfo qfi(QString::fromStdString(entry.path().string()));
+                QFileInfo qfi(QString::fromUtf8(entry.path().u8string().data(), static_cast<int>(entry.path().u8string().size())));
                 fe.lastModified = static_cast<std::time_t>(
                     qfi.lastModified().toSecsSinceEpoch());
 
                 if (computeHashes) {
-                    fe.sha256 = computeSha256(entry.path().string());
+                    fe.sha256 = computeSha256(entry.path().u8string());
                 }
                 else {
                     fe.sha256 = "";
@@ -105,7 +106,7 @@ std::vector<FileEntry> FileScanner::scanPointers(const std::string& dir)
     std::vector<FileEntry> pointers;
 
     try {
-        fs::path root = fs::absolute(dir);
+        fs::path root = fs::absolute(fsu8::path(dir));
         if (!fs::exists(root) || !fs::is_directory(root)) {
             CLogger::Error("FileScanner: Pointer directory does not exist: {}", dir);
             return pointers;
@@ -129,11 +130,11 @@ std::vector<FileEntry> FileScanner::scanPointers(const std::string& dir)
                 fe.isPointer = true;
                 fe.fileSize = entry.file_size();
 
-                std::string stem = entry.path().stem().string();
+                std::string stem = entry.path().stem().u8string();
                 std::replace(stem.begin(), stem.end(), '\\', '/');
                 fe.sha256 = stem;
 
-                QFileInfo qfi(QString::fromStdString(entry.path().string()));
+                QFileInfo qfi(QString::fromUtf8(entry.path().u8string().data(), static_cast<int>(entry.path().u8string().size())));
                 fe.lastModified = static_cast<std::time_t>(
                     qfi.lastModified().toSecsSinceEpoch());
 
@@ -160,7 +161,7 @@ std::vector<FileEntry> FileScanner::scanPointers(const std::string& dir)
 std::string FileScanner::computeSha256(const std::string& filepath)
 {
     try {
-        QFile file(QString::fromStdString(filepath));
+        QFile file(QString::fromUtf8(filepath.data(), static_cast<int>(filepath.size())));
         if (!file.open(QIODevice::ReadOnly)) {
             CLogger::Error("FileScanner: Cannot open file for hash: {}", filepath);
             return "";
@@ -200,7 +201,7 @@ NeoCore::PointerInfo FileScanner::parsePointerFile(const std::string& filepath)
     NeoCore::PointerInfo result;
 
     try {
-        std::ifstream file(filepath);
+        std::ifstream file(fsu8::path(filepath));
         if (!file.is_open()) {
             CLogger::Error("FileScanner: Cannot open pointer file: {}", filepath);
             return result;
@@ -215,7 +216,7 @@ NeoCore::PointerInfo FileScanner::parsePointerFile(const std::string& filepath)
             result.metadata = j["metadata"];
         }
 
-        std::string filename = fs::path(filepath).stem().string();
+        std::string filename = fsu8::path(filepath).stem().u8string();
         std::replace(filename.begin(), filename.end(), '\\', '/');
         result.sha256 = filename;
 

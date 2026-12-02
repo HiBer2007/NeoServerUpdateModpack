@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "history_store.h"
 
 #include <QCoreApplication>
@@ -15,23 +16,23 @@ using json = nlohmann::json;
 
 static fs::path historyDirPath()
 {
-    return fs::path(QCoreApplication::applicationDirPath().toStdString())
+    return fsu8::path(QCoreApplication::applicationDirPath().toUtf8().toStdString())
         / "config" / "history";
 }
 
 std::string HistoryStore::historyDir()
 {
-    return historyDirPath().string();
+    return historyDirPath().u8string();
 }
 
 std::string HistoryStore::historyPath()
 {
-    return (historyDirPath() / "main.json").string();
+    return (historyDirPath() / "main.json").u8string();
 }
 
 std::string HistoryStore::recentCacheDir()
 {
-    return (historyDirPath() / "cache").string();
+    return (historyDirPath() / "cache").u8string();
 }
 
 static std::string trim(const std::string& s)
@@ -45,7 +46,7 @@ static std::string trim(const std::string& s)
 std::vector<RecentRepo> HistoryStore::readRecentRepos()
 {
     std::vector<RecentRepo> result;
-    std::ifstream f(historyPath());
+    std::ifstream f(fsu8::path(historyPath()));
     if (!f.is_open()) return result;
 
     json arr;
@@ -104,7 +105,7 @@ void HistoryStore::saveRecentRepo(const std::string& location,
         arr.push_back(std::move(obj));
     }
 
-    std::ofstream f(historyPath(), std::ios::trunc);
+    std::ofstream f(fsu8::path(historyPath()), std::ios::trunc);
     f << arr.dump(2);
     f.close();
 }

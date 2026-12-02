@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QFileInfo>
@@ -70,12 +71,12 @@ static void promoteEditorDocs()
                 if (ec) continue;
                 const fs::path destination = target / rel;
                 fs::create_directories(destination.parent_path(), ec);
-                fs::copy_file(entry.path(), destination, fs::copy_options::overwrite_existing, ec);
+                fs::copy_file(entry.path(), fsu8::path(destination), fs::copy_options::overwrite_existing, ec);
                 if (!ec) ++promoted;
             }
             const fs::path metaSource = editorDir / (std::string("_meta.") + lang + ".json");
             if (fs::is_regular_file(metaSource)) {
-                fs::copy_file(metaSource, docsDir / lang / "_meta.json",
+                fs::copy_file(fsu8::path(metaSource), docsDir / lang / "_meta.json",
                     fs::copy_options::overwrite_existing, ec);
             }
         }
@@ -190,7 +191,7 @@ int main(int argc, char* argv[])
 #endif
 
     CLogger::Info("=== Editor Mode Started ===");
-    CLogger::Info("Working directory: {}", QCoreApplication::applicationDirPath().toStdString());
+    CLogger::Info("Working directory: {}", QCoreApplication::applicationDirPath().toUtf8().toStdString());
 
     // Git 环境: 与主程序同款加载 install.conf / tools/git, 统一领域层与 GitPanel 的 git 路径
     auto icfg = InstallConfig::load();

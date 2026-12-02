@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "pointer_editor_panel.h"
 
 #include "editor_extension_registry.h"
@@ -899,7 +900,7 @@ bool PointerEditorPanel::updateBranchConfig(const std::string& bcDir,
     const std::string filePath = bcDir + "/" + branch + ".json";
     nlohmann::json j;
     {
-        std::ifstream f(filePath);
+        std::ifstream f(fsu8::path(filePath));
         if (f.is_open()) {
             try {
                 j = nlohmann::json::parse(f);
@@ -929,7 +930,7 @@ bool PointerEditorPanel::updateBranchConfig(const std::string& bcDir,
     }
 
     QDir().mkpath(QString::fromStdString(bcDir));
-    std::ofstream f(filePath);
+    std::ofstream f(fsu8::path(filePath));
     if (!f.is_open()) return false;
     f << j.dump(2) << std::endl;
     f.close();
@@ -965,7 +966,7 @@ void PointerEditorPanel::onSavePointer()
     const std::string filePath = branchConfigDir_.toStdString()
         + "/" + sha + ".pointer";
     {
-        std::ofstream f(filePath);
+        std::ofstream f(fsu8::path(filePath));
         if (!f.is_open()) {
             QMessageBox::warning(this, QString::fromUtf8("\u4fdd\u5b58\u5931\u8d25"),
                 QString::fromUtf8("\u65e0\u6cd5\u5199\u5165\u6307\u9488\u6587\u4ef6\u3002"));
@@ -1134,7 +1135,7 @@ void PointerEditorPanel::onConvertCurrent()
 
     QDir().mkpath(branchConfigDir_);
     {
-        std::ofstream f(branchConfigDir_.toStdString() + "/" + sha + ".pointer");
+        std::ofstream f(fsu8::path(branchConfigDir_.toStdString() + "/" + sha + ".pointer"));
         f << pfd.toJson().dump(2) << std::endl;
         f.close();
     }
@@ -1303,8 +1304,8 @@ void PointerEditorPanel::startBatchConvert(const QStringList& absPaths)
                         pfd.resolvers.push_back(pi);
                         pfd.download_methods.push_back("qt");
 
-                        std::ofstream f(bcDir.toStdString() + "/" + sha256
-                            + ".pointer");
+                        std::ofstream f(fsu8::path(bcDir.toStdString() + "/" + sha256
+                            + ".pointer"));
                         f << pfd.toJson().dump(2) << std::endl;
                         f.close();
 
@@ -1457,7 +1458,7 @@ void PointerEditorPanel::redoBatchConvert(const QVector<ConvertedItem>& items)
             + item.sha.toStdString() + ".pointer";
         QDir().mkpath(bcDir);
         {
-            std::ofstream f(pointerPath);
+            std::ofstream f(fsu8::path(pointerPath));
             f << item.pointerJson.toStdString() << std::endl;
             f.close();
         }
@@ -1492,7 +1493,7 @@ bool PointerEditorPanel::restorePointerFromCache(const QString& sha,
         + branch_.toStdString() + ".json";
     nlohmann::json j;
     {
-        std::ifstream f(filePath);
+        std::ifstream f(fsu8::path(filePath));
         if (f.is_open()) {
             try {
                 j = nlohmann::json::parse(f);

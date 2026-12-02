@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "editor_cli.h"
 
 #include <algorithm>
@@ -82,7 +83,7 @@ bool endsWithI(const std::string& value, const std::string& suffix)
 
 std::string readTextFile(const fs::path& path)
 {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(fsu8::path(path), std::ios::binary);
     if (!in.is_open()) fail("cannot open file: " + toU8(path));
     std::ostringstream buffer;
     buffer << in.rdbuf();
@@ -94,7 +95,7 @@ void writeTextFile(const fs::path& path, const std::string& content)
 {
     std::error_code ec;
     if (!path.parent_path().empty()) fs::create_directories(path.parent_path(), ec);
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    std::ofstream out(fsu8::path(path), std::ios::binary | std::ios::trunc);
     if (!out.is_open()) fail("cannot write file: " + toU8(path));
     out.write(content.data(), static_cast<std::streamsize>(content.size()));
     out.close();
@@ -698,7 +699,7 @@ GitOutcome runGit(const fs::path& repo, const std::vector<std::string>& argument
 {
     GitOutcome outcome;
     QProcess process;
-    process.setWorkingDirectory(QString::fromStdString(toU8(repo)));
+    process.setWorkingDirectory(QString::fromUtf8(toU8(repo).data(), static_cast<int>(toU8(repo).size())));
     process.setProcessChannelMode(QProcess::SeparateChannels);
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     environment.insert("GIT_TERMINAL_PROMPT", "0");
@@ -708,7 +709,7 @@ GitOutcome runGit(const fs::path& repo, const std::vector<std::string>& argument
     QStringList argumentsQt;
     for (const auto& argument : arguments)
         argumentsQt << QString::fromStdString(argument);
-    process.start(QString::fromStdString(gitExecutable()), argumentsQt);
+    process.start(QString::fromUtf8(gitExecutable().data(), static_cast<int>(gitExecutable().size())), argumentsQt);
     if (!process.waitForStarted(15000))
         fail("cannot start git: " + gitExecutable());
     if (!process.waitForFinished(timeoutMs)) {
@@ -1401,12 +1402,12 @@ int runExec(const ParsedArgs& args, json& outData)
 
         std::error_code ec;
         if (fs::is_directory(branchDataPath(repo, name))) {
-            fs::rename(branchDataPath(repo, name), branchDataPath(repo, to), ec);
+            fs::rename(fsu8::path(branchDataPath(repo, name)), fsu8::path(branchDataPath(repo, to)), ec);
             if (ec) fail("cannot rename branch directory: " + ec.message());
         }
         if (fs::is_regular_file(branchConfigPath(repo, name))) {
             fs::create_directories(branchConfigPath(repo, to).parent_path(), ec);
-            fs::rename(branchConfigPath(repo, name), branchConfigPath(repo, to), ec);
+            fs::rename(fsu8::path(branchConfigPath(repo, name)), fsu8::path(branchConfigPath(repo, to)), ec);
             if (ec) fail("cannot rename branch_config: " + ec.message());
         }
         outData = {{"renamed", name}, {"to", to}};
@@ -1487,7 +1488,7 @@ int runExec(const ParsedArgs& args, json& outData)
         if (fs::exists(target)) fail("target already exists: " + to);
         std::error_code ec;
         fs::create_directories(target.parent_path(), ec);
-        fs::rename(source, target, ec);
+        fs::rename(fsu8::path(source), fsu8::path(target), ec);
         if (ec) fail("cannot move path: " + ec.message());
         outData = {{"from", from}, {"to", to}};
         return 0;

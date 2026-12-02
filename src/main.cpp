@@ -153,7 +153,7 @@ static bool verifyRuntimeEnvironment(bool quiet = false)
         }
     };
 
-    std::string exeDir = QCoreApplication::applicationDirPath().toStdString();
+    std::string exeDir = QCoreApplication::applicationDirPath().toUtf8().toStdString();
     checkDir(exeDir + "/parsers", "Config Parsers");
     checkDir(exeDir + "/pointers", "Pointer Resolvers");
     checkDir(exeDir + "/exporters", "Modpack Exporters");
@@ -254,7 +254,7 @@ static int runCliMode(int argc, char* argv[])
            << "\uff09 git=" << NSUM_GIT_COMMIT << std::endl;
     cliOut << "[INIT] Git: " << cfg.gitPath << " (" << (cfg.useSystemGit ? "system" : "bundled") << ")" << std::endl;
 
-    std::string exeDir = QCoreApplication::applicationDirPath().toStdString();
+    std::string exeDir = QCoreApplication::applicationDirPath().toUtf8().toStdString();
     cliOut << "[INIT] Working directory: " << exeDir << std::endl;
 
     verifyRuntimeEnvironment(false);
@@ -396,7 +396,7 @@ static int runGuiMode(int argc, char* argv[])
     app->setOrganizationName("HiBer2007");
     app->setApplicationDisplayName("NSUM构建工具");
 
-    std::string exeDir = QCoreApplication::applicationDirPath().toStdString();
+    std::string exeDir = QCoreApplication::applicationDirPath().toUtf8().toStdString();
 
     CLogger::Init("gui.log", "gui");
     logBuildInfo("gui");

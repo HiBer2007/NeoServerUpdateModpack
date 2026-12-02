@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "pointer_manager.h"
 
 #include <QVBoxLayout>
@@ -350,7 +351,7 @@ void PointerManager::loadPointerFile(const std::string& sha256)
     std::string filePath = ptrDir_ + "/" + sha256 + ".pointer";
     QFileInfo fi(QString::fromStdString(filePath));
     if (!fi.exists()) { clearDetail(); return; }
-    std::ifstream f(filePath);
+    std::ifstream f(fsu8::path(filePath));
     if (!f.is_open()) { clearDetail(); return; }
     try {
         auto j = nlohmann::json::parse(f);
@@ -437,7 +438,7 @@ bool PointerManager::saveCurrentPointer()
     cache_[sha] = pfd;
     if (!ptrDir_.empty()) {
         QDir().mkpath(QString::fromStdString(ptrDir_));
-        std::ofstream f(ptrDir_ + "/" + sha + ".pointer");
+        std::ofstream f(fsu8::path(ptrDir_ + "/" + sha + ".pointer"));
         f << pfd.toJson().dump(2) << std::endl;
     }
     modified_ = false;
@@ -523,7 +524,7 @@ void PointerManager::onBatchConvertJars()
         NeoCore::PointerInfo pi; pi.sha256=sha; pi.resolver="modrinth";
         pi.metadata["project_id"]=pid; pi.metadata["version_id"]=vid;
         pfd.resolvers.push_back(pi); pfd.download_methods.push_back("qt");
-        std::ofstream f(ptrDir_+"/"+sha+".pointer"); f<<pfd.toJson().dump(2)<<std::endl; f.close();
+        std::ofstream f(fsu8::path(ptrDir_+"/"+sha+".pointer")); f<<pfd.toJson().dump(2)<<std::endl; f.close();
         converted++;
     }
     progress.setValue(jars.size()); refreshList();

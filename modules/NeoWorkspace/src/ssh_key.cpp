@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include <ssh_key.h>
 
 #include <QDir>
@@ -120,7 +121,7 @@ SshConfig loadSshConfig()
     SshConfig config;
     const std::string path = sshConfigPath();
     if (!path.empty() && QFileInfo::exists(QString::fromStdString(path))) {
-        std::ifstream input(path);
+        std::ifstream input(fsu8::path(path));
         try {
             nlohmann::json json;
             input >> json;
@@ -144,7 +145,7 @@ bool saveSshConfig(const SshConfig& config, std::string& error)
         return false;
     }
     std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+    std::filesystem::create_directories(fsu8::path(path).parent_path(), ec);
     if (ec) {
         error = "cannot create config directory: " + ec.message();
         return false;
@@ -154,7 +155,7 @@ bool saveSshConfig(const SshConfig& config, std::string& error)
     json["key_path"] = config.keyPath;
     json["host"] = config.host;
     json["git_ssh_command"] = config.gitSshCommand;
-    std::ofstream output(path);
+    std::ofstream output(fsu8::path(path));
     if (!output) {
         error = "cannot write " + path;
         return false;
@@ -201,7 +202,7 @@ std::vector<SshKeyInfo> listSshKeys()
         const std::string path = home + "\\.ssh\\" + name.toStdString();
         SshKeyInfo info;
         info.path = path;
-        std::ifstream input(path);
+        std::ifstream input(fsu8::path(path));
         std::string line;
         std::getline(input, line);
         info.publicKey = line;
@@ -233,7 +234,7 @@ bool generateSshKey(const std::string& keyPath, const std::string& comment,
         return false;
     }
     std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path(keyPath).parent_path(), ec);
+    std::filesystem::create_directories(fsu8::path(keyPath).parent_path(), ec);
     if (ec) {
         error = "cannot create key directory: " + ec.message();
         return false;
@@ -259,7 +260,7 @@ std::string readSshPublicKey(const std::string& keyPath)
 {
     std::string pubPath = keyPath;
     if (pubPath.size() < 4 || pubPath.substr(pubPath.size() - 4) != ".pub") pubPath += ".pub";
-    std::ifstream input(pubPath);
+    std::ifstream input(fsu8::path(pubPath));
     if (!input) {
         const std::string keygen = defaultSshKeygenPath();
         if (keygen.empty()) return {};
@@ -285,12 +286,12 @@ bool configureSshHost(const std::string& host, const std::string& keyPath,
     }
     const std::string sshDir = home + "\\.ssh";
     std::error_code ec;
-    std::filesystem::create_directories(sshDir, ec);
-    std::filesystem::create_directories(std::filesystem::path(keyPath).parent_path(), ec);
+    std::filesystem::create_directories(fsu8::path(sshDir), ec);
+    std::filesystem::create_directories(fsu8::path(keyPath).parent_path(), ec);
 
     const std::string configPath = sshDir + "\\config";
     std::string content;
-    std::ifstream input(configPath);
+    std::ifstream input(fsu8::path(configPath));
     if (input) {
         std::string line;
         while (std::getline(input, line)) {
@@ -317,7 +318,7 @@ bool configureSshHost(const std::string& host, const std::string& keyPath,
         + end + "\n";
     content += block;
 
-    std::ofstream output(configPath, std::ios::trunc);
+    std::ofstream output(fsu8::path(configPath), std::ios::trunc);
     if (!output) {
         error = "cannot write " + configPath;
         return false;

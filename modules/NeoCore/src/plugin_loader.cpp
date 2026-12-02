@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "PluginLoader.h"
 #include "logger.h"
 #include "plugin_log_sink.h"
@@ -123,22 +124,22 @@ PluginLoader::~PluginLoader()
 
 void PluginLoader::ScanDirectory(const std::string& parsersDir)
 {
-    if (!fs::exists(parsersDir) || !fs::is_directory(parsersDir)) {
+    if (!fsu8::exists(parsersDir) || !fsu8::is_directory(parsersDir)) {
         CLogger::Warn("Plugin directory not found: '{}'", parsersDir);
         return;
     }
 
     int loadedCount = 0;
-    for (const auto& entry : fs::directory_iterator(parsersDir)) {
+    for (const auto& entry : fs::directory_iterator(fsu8::path(parsersDir))) {
         if (!entry.is_regular_file()) continue;
 
         auto path = entry.path();
-        auto ext = path.extension().string();
+        auto ext = path.extension().u8string();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
         if (ext == ".json") {
             // meta 命名: NeoParser_XXX.meta.json -> DLL: NeoParser_XXX.dll
-            const std::string fname = path.filename().string();
+            const std::string fname = path.filename().u8string();
             const std::string metaSuffix = ".meta.json";
             if (fname.size() < metaSuffix.size()
                 || fname.compare(fname.size() - metaSuffix.size(),
@@ -155,13 +156,13 @@ void PluginLoader::ScanDirectory(const std::string& parsersDir)
             if (!fs::exists(dllPath)) dllPath = path.parent_path() / (stem + ".dylib");
 #endif
             if (fs::exists(dllPath)) {
-                if (LoadPlugin(dllPath.string(), path.string())) {
+                if (LoadPlugin(dllPath.u8string(), path.u8string())) {
                     ++loadedCount;
                 }
             } else {
-                auto dllName = dllPath.filename().string();
+                auto dllName = dllPath.filename().u8string();
                 CLogger::Error("Plugin meta exists but DLL missing: '{}' "
-                    "(expected: '{}')", path.filename().string(), dllName);
+                    "(expected: '{}')", path.filename().u8string(), dllName);
             }
         }
     }
@@ -172,7 +173,7 @@ void PluginLoader::ScanDirectory(const std::string& parsersDir)
 bool PluginLoader::LoadPlugin(const std::string& dllPath,
     const std::string& metaPath)
 {
-    std::ifstream metaFile(metaPath);
+    std::ifstream metaFile(fsu8::path(metaPath));
     if (!metaFile.is_open()) {
         CLogger::Error("Cannot open meta file: '{}'", metaPath);
         return false;
@@ -258,7 +259,7 @@ void PluginLoader::RegisterParser(LoadedParser&& parser)
 IConfigParser* PluginLoader::FindParser(const std::string& filepath) const
 {
     fs::path p(filepath);
-    auto ext = p.extension().string();
+    auto ext = p.extension().u8string();
     std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
     auto it = registry_.find(ext);

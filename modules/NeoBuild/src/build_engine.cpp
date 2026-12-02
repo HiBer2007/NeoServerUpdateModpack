@@ -52,7 +52,7 @@ bool BuildEngine::init(const std::string& workspacePath,
 {
     try {
         // 兼容传入 workspace.json 文件路径（取其所在目录）
-        fs::path wsPath(workspacePath);
+        fs::path wsPath = fsu8::path(workspacePath);
         if (fs::is_regular_file(wsPath)) {
             workspacePath_ = wsPath.parent_path().u8string();
         } else {
@@ -72,20 +72,20 @@ bool BuildEngine::init(const std::string& workspacePath,
         }
 
         std::error_code ec;
-        fs::create_directories(cacheDir_, ec);
+        fs::create_directories(fsu8::path(cacheDir_), ec);
         if (ec) {
             CLogger::Error("BuildEngine::init failed to create cache dir: {}", ec.message());
             return false;
         }
 
-        fs::create_directories(outputDir_, ec);
+        fs::create_directories(fsu8::path(outputDir_), ec);
         if (ec) {
             CLogger::Error("BuildEngine::init failed to create output dir: {}", ec.message());
             return false;
         }
 
         workspace_ = std::make_unique<NeoWorkspace::WorkspaceManager>();
-        if (!workspace_->loadFromFile(workspacePath_ + "/workspace.json")) {
+        if (!workspace_->loadFromFile((fsu8::path(workspacePath_) / "workspace.json").u8string())) {
             CLogger::Error("BuildEngine::init failed to load workspace config: {}",
                 workspacePath_ + "/workspace.json");
             return false;
@@ -102,7 +102,7 @@ bool BuildEngine::init(const std::string& workspacePath,
         // 指针解析器：导出插件内部也会走 stepProcessFiles 解析 .pointer，
         // 因此必须在引擎初始化时扫描一次（进程 exe 目录下的 pointers/）。
         const std::string pointersDir =
-            (fsu8::path(QCoreApplication::applicationDirPath().toStdString()) / "pointers").u8string();
+            (fsu8::path(QCoreApplication::applicationDirPath().toUtf8().toStdString()) / "pointers").u8string();
         downloader_->scanResolvers(pointersDir);
         CLogger::Info("BuildEngine: pointer resolvers scanned from '{}'", pointersDir);
 
@@ -136,7 +136,7 @@ bool BuildEngine::loadBranchConfig(const std::string& branchName)
             return true;
         }
 
-        std::ifstream f(bcFile);
+        std::ifstream f(fsu8::path(bcFile));
         if (!f.is_open()) {
             CLogger::Warn("BuildEngine: cannot open branch_config file: {}", bcFile);
             return false;
@@ -305,7 +305,12 @@ BuildResult BuildEngine::build(const std::string& branchName,
         if (!targetDir_.empty()) {
             reportProgress("sync_target", 92, "Syncing target working dir...", progress);
             if (!stepSyncTarget(progress, cancelToken, result)) {
-                result.warnings.push_back("Sync target had issues");
+                result.success = false;
+                result.failedFiles += 1;
+                result.errorMessage = "同步目标目录失败";
+                result.warnings.push_back("Sync target failed");
+                CLogger::Error("Build aborted: sync target directory failed");
+                return result;
             }
         }
         if (cancelled()) {
@@ -343,7 +348,7 @@ bool BuildEngine::stepCloneOrFetch()
 {
     try {
         if (!fsu8::exists(workspacePath_)) {
-            fs::create_directories(workspacePath_);
+            fs::create_directories(fsu8::path(workspacePath_));
             CLogger::Info("Created workspace directory: {}", workspacePath_);
             return true;
         }
@@ -430,7 +435,7 @@ bool BuildEngine::stepMergeBranches(const std::string& targetBranch)
         {
             std::error_code wipeEc;
             fs::remove_all(outputDir_, wipeEc);
-            fs::create_directories(outputDir_, wipeEc);
+            fs::create_directories(fsu8::path(outputDir_), wipeEc);
             if (wipeEc) {
                 CLogger::Warn("BuildEngine: cannot clean output dir {}: {}",
                     outputDir_, wipeEc.message());
@@ -548,7 +553,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
                                 std::string destPath = (fsu8::path(outputDir_) / fsu8::path(stem)).u8string();
                                 fs::create_directories(fsu8::path(destPath).parent_path());
                                 std::error_code ec;
-                                fs::copy_file(cachedFile, destPath,
+                                fs::copy_file(fsu8::path(cachedFile), fsu8::path(destPath),
                                     fs::copy_options::overwrite_existing, ec);
                                 if (!ec) {
                                     CLogger::Info("Cached copy: {} -> {}", ptr.sha256, stem);
@@ -577,7 +582,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
                         std::string destPath = (fsu8::path(outputDir_) / fsu8::path(stem)).u8string();
                         fs::create_directories(fsu8::path(destPath).parent_path());
                         std::error_code ec;
-                        fs::copy_file(dlResult.cachedPath, destPath,
+                        fs::copy_file(fsu8::path(dlResult.cachedPath), fsu8::path(destPath),
                             fs::copy_options::overwrite_existing, ec);
                         if (!ec) {
                             CLogger::Info("Downloaded and placed: {}", stem);
@@ -614,7 +619,7 @@ bool BuildEngine::stepProcessFiles(const std::string& branchName)
             std::string destPath = (fsu8::path(outputDir_) / fsu8::path(rel)).u8string();
             fs::create_directories(fsu8::path(destPath).parent_path());
             std::error_code ec;
-            fs::copy_file(dlResult.cachedPath, destPath,
+            fs::copy_file(fsu8::path(dlResult.cachedPath), fsu8::path(destPath),
                 fs::copy_options::overwrite_existing, ec);
             if (!ec) {
                 CLogger::Info("Pointer placed: {} -> {}", sha, rel);
@@ -642,7 +647,7 @@ bool BuildEngine::stepMergeCustomMods(const std::string& branchName)
         }
 
         fs::path outputModsDir = fsu8::path(outputDir_) / "mods";
-        fs::create_directories(outputModsDir);
+        fs::create_directories(fsu8::path(outputModsDir));
 
         for (const auto& entry : fs::directory_iterator(customModsDir,
             fs::directory_options::skip_permission_denied)) {
@@ -650,7 +655,7 @@ bool BuildEngine::stepMergeCustomMods(const std::string& branchName)
 
             fs::path dest = outputModsDir / entry.path().filename();
             std::error_code ec;
-            fs::copy_file(entry.path(), dest,
+            fs::copy_file(entry.path(), fsu8::path(dest),
                 fs::copy_options::overwrite_existing, ec);
 
             if (ec) {

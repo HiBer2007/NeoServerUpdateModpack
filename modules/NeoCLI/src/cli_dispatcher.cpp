@@ -1,3 +1,4 @@
+#include <path_utf8.h>
 #include "cli_dispatcher.h"
 #include "cli_output.h"
 
@@ -141,7 +142,7 @@ void applyMclhrStore(const std::string& outputDir)
             source.stem().u8string() + "_" + sha.substr(0, 16) + ".jar");
         if (!fs::is_regular_file(stored)) {
             std::error_code copyEc;
-            fs::copy_file(source, stored, fs::copy_options::overwrite_existing, copyEc);
+            fs::copy_file(fsu8::path(source), fsu8::path(stored), fs::copy_options::overwrite_existing, copyEc);
             if (copyEc) {
                 ++skipped;
                 continue;
@@ -157,7 +158,7 @@ void applyMclhrStore(const std::string& outputDir)
 #endif
         if (!linkedNow) {
             std::error_code fallbackEc;
-            fs::copy_file(stored, source, fs::copy_options::overwrite_existing, fallbackEc);
+            fs::copy_file(fsu8::path(stored), fsu8::path(source), fs::copy_options::overwrite_existing, fallbackEc);
         }
         ++linked;
     }
@@ -308,7 +309,7 @@ static QString findRunnableGit(const QString& gitDir)
 static bool writeGitInstallConfigFile(const std::string& confPath,
     const std::string& installRoot, const std::string& gitExe)
 {
-    std::ofstream c(confPath);
+    std::ofstream c(fsu8::path(confPath));
     if (!c) return false;
     c << "# NeoServer Install Configuration\n";
     c << "install_path=" << installRoot << "\n";
@@ -402,7 +403,7 @@ static std::string defaultBranchOf(const std::string& wsJson)
 {
     if (wsJson.empty()) return "main";
     try {
-        std::ifstream f(wsJson);
+        std::ifstream f(fsu8::path(wsJson));
         if (!f.is_open()) return "main";
         nlohmann::json j;
         f >> j;
@@ -418,7 +419,7 @@ static std::string workspaceRemoteOf(const std::string& wsJson)
 {
     if (wsJson.empty()) return {};
     try {
-        std::ifstream f(wsJson);
+        std::ifstream f(fsu8::path(wsJson));
         if (!f.is_open()) return {};
         nlohmann::json j;
         f >> j;
@@ -435,7 +436,7 @@ static std::string repoUrlsOf(const std::string& wsJson, const std::string& prim
     std::vector<NeoWorkspace::RepoUrl> urls;
     if (!wsJson.empty()) {
         try {
-            std::ifstream f(wsJson);
+            std::ifstream f(fsu8::path(wsJson));
             if (f.is_open()) {
                 nlohmann::json j;
                 f >> j;
@@ -1020,7 +1021,7 @@ int CliDispatcher::cmdResolvePointer(const CliCommand& cmd)
     CliOutput::title("Resolve Pointer");
     CliOutput::info("Pointer file: " + pointerPath);
 
-    std::ifstream fin(pointerPath);
+    std::ifstream fin(fsu8::path(pointerPath));
     if (!fin.is_open()) {
         CliOutput::error("Cannot open pointer file: " + pointerPath);
         return 1;
@@ -1127,7 +1128,7 @@ std::string CliDispatcher::gitVersion() const
 
 int CliDispatcher::cmdInfoSystem(const CliCommand& cmd)
 {
-    std::string exeDir = QCoreApplication::applicationDirPath().toStdString();
+    std::string exeDir = QCoreApplication::applicationDirPath().toUtf8().toStdString();
     nlohmann::json data;
     data["platform"] = QSysInfo::prettyProductName().toStdString();
     data["os"] = QSysInfo::productType().toStdString();
@@ -1937,7 +1938,7 @@ int CliDispatcher::cmdInfoDebug(const CliCommand& cmd)
     data["platform"] = QSysInfo::prettyProductName().toStdString();
     data["os"] = QSysInfo::productType().toStdString();
     data["cpu_arch"] = QSysInfo::currentCpuArchitecture().toStdString();
-    data["exe_dir"] = QCoreApplication::applicationDirPath().toStdString();
+    data["exe_dir"] = QCoreApplication::applicationDirPath().toUtf8().toStdString();
     data["data_dir"] = NeoBuild::getAppDataDir();
     data["cache_dir"] = NeoBuild::getCacheDir();
     data["config_dir"] = NeoBuild::getConfigDir();
@@ -1985,7 +1986,7 @@ int CliDispatcher::cmdRepoRemotes(const CliCommand& cmd)
 
     nlohmann::json workspace;
     try {
-        std::ifstream input(wsPath);
+        std::ifstream input(fsu8::path(wsPath));
         input >> workspace;
     } catch (const std::exception& ex) {
         CliOutput::error(std::string("failed to read workspace.json: ") + ex.what());
@@ -2036,7 +2037,7 @@ int CliDispatcher::cmdRepoRemotes(const CliCommand& cmd)
     git["remote"] = urls.front().url;
 
     try {
-        std::ofstream output(wsPath);
+        std::ofstream output(fsu8::path(wsPath));
         output << workspace.dump(2) << "\n";
     } catch (const std::exception& ex) {
         CliOutput::error(std::string("failed to write workspace.json: ") + ex.what());
