@@ -100,11 +100,38 @@ Handling:
 
 ## Symptom 5: Unicode/non-ASCII path errors
 
-**Log keywords**: `No mapping for the Unicode character`, exit code `-1073740791` (0xC0000409).
+**Log keywords**: `No mapping for the Unicode character`, `TLS initialization failed` (older Linux builds), exit code `-1073740791` (0xC0000409), or `0 files synced` together with `Build completed successfully`.
 
-Cause: old ANSI argv/path handling bugs.
+### Before 1.0.10
 
-Fix: update to Runtime ≥ 1.0.3; if it persists, move the repository/instance to an ASCII path and report it.
+`SyncPolicyExecutor`, `BuildEngine`, `InstallConfig`, and `PluginLoader` still constructed UTF-8 strings as ANSI paths, and `stepSyncTarget` failures were only warnings:
+
+```text
+Target sync complete: copied=0 merged=0 skipped=0
+[*] 0 files synced, 0 failed.
+[+] Build completed successfully.
+[!] Sync to target failed: No mapping for the Unicode character exists in the target multi-byte code page.
+```
+
+### Since 1.0.10
+
+- The runtime install directory, workspace, target instance, plugin/config/pointer/export paths are all UTF-8;
+- `stepSyncTarget` failures now return non-zero:
+  ```text
+  Build failed: sync target directory failed
+  ```
+- Chinese paths no longer need to be moved to an ASCII directory.
+
+Fix:
+
+1. Check the version:
+   ```powershell
+   .\NeoServerUpdateModpack.exe info version
+   ```
+   The full version must be at least `1.0.10.0.1.16`;
+2. Remove the old runtime directory and replace it with 1.0.10 as a whole (do not replace only the exe);
+3. Run the sync again and confirm `Target sync complete` and `N files synced, 0 failed`;
+4. If it still fails, collect `builder.log`, `info version`, the target path, and the full error text.
 
 ## Symptom 6: no NSUM page in HMCL
 

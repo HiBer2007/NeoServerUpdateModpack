@@ -38,6 +38,12 @@ NSUM versions are published on the metadata site (`https://metadata.hibernet.top
 
 If automatic update fails, download `NSUM_Runtime_CLI_<version>.zip` manually, place it into `.hmcl/nsum/downloads/`, then click "Install from downloads" on the NSUM page.
 
+## Upgrading to 1.0.10
+
+- 1.0.10 fixes UTF-8 paths for the runtime install directory, workspace, and target instance. Replace the entire `.hmcl/nsum/runtime/` directory, not only the exe (the old directory may contain debug Qt DLLs);
+- No need to move `H:\\客户端\\...` to an ASCII directory; run one sync after replacing and confirm `Target sync complete` + `N files synced, 0 failed`;
+- If the target cannot be created, 1.0.10 exits 1 with `sync target directory failed`.
+
 ## bridge updates
 
 1. Download `nsum-bridge-<version>.jar` from the metadata site or GitHub Releases;

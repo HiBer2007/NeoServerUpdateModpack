@@ -37,6 +37,12 @@ NSUM 的版本由 metadata 站点（`https://metadata.hibernet.top`）发布，b
 
 若自动更新失败，可手动下载 `NSUM_Runtime_CLI_<版本>.zip`，解压内容放到 `.hmcl/nsum/downloads/`，再在 NSUM 页面点「从 downloads 安装」。
 
+## 1.0.10 升级注意
+
+- 1.0.10 修复了 Runtime 中文安装目录/工作区/目标实例的 UTF-8 路径；从旧版升级时请**整目录替换** `.hmcl/nsum/runtime/`，不要只替换 exe（旧目录可能是 Debug Qt DLL）；
+- 不需要把 `H:\\客户端\\...` 移到英文目录；替换后执行一次同步，确认 `Target sync complete` 与 `N files synced, 0 failed`；
+- 若同步目标不可创建，1.0.10 会返回 exit 1 并报 `同步目标目录失败`。
+
 ## bridge 更新
 
 1. 从 metadata 站点或 GitHub Release 下载 `nsum-bridge-<版本>.jar`；

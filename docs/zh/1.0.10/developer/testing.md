@@ -205,6 +205,7 @@ pwsh -NoProfile -File tools/build_docs.ps1 -Profile with-editor -Out '<输出目
 | `E2E` 在 A 组失败，`files[]` 为空 | `file_manifest` 或 `pointer_files` 格式写成数组 | 见 [数据模型](architecture/data-model.md)，两个字段都是对象 |
 | 同步后目标多出 `.pointer` | 指针未解析（`No resolver found`） | 确认 `deploy/pointers` 有对应 DLL 与 meta；`BuildEngine::init` 会扫描该目录 |
 | 中文目录报 `No mapping for the Unicode character` | 路径经 ANSI 解释 | 全面改用 `fsu8::` / `fs::u8path` / `u8string`，EXE 入口重建 UTF-8 argv |
+| `Target sync complete: copied=0` 但仍 `Build completed successfully` | 目标同步失败被 warning 吞掉（≤1.0.9） | 1.0.10 已改为 `success=false` + exit 1；回归用中文 runtime/工作区/目标，并验证不可创建目标 exit 1 |
 | 冒烟时关闭崩溃、0xC0000374 | 共享头类成员变更但 TU 未重编 | 删旧 obj 或 `--clean-first` 全量重建后重跑冒烟 |
 | `docs_check` 报 `broken link/image` | 相对路径写错或目标页未创建 | 按站点内相对 `.md` 路径修正，不引用不存在的图片 |
 | bridge 自检全 SKIP | 没有带 `-Dnsum.selftest.*` 或没放 bridge jar | 用 `-DryRun` 打出命令核对 `-D`，确认 `testbed/mods` 内的 jar 版本 |

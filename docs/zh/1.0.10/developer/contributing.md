@@ -96,13 +96,15 @@ release: NSUM 1.0.5
 1. **不写注释**，代码自文档化；确需解释时把信息放进提交信息、文档或日志。
 2. **日志全英文**：`CLogger::*`、`qInfo`/`qWarning`、`reportProgress` 的消息只用 ASCII 英文；界面文本仍用中文。
 3. **源码纯 ASCII**：C++ 源码里不写中文字面量，必要的中文用 `\uXXXX` 转义（显式 UTF-8 编译下也不会触发 C4819）。
-4. **UTF-8 路径全链**：Windows 上 `fs::path` ↔ `std::string` 一律 `fs::u8path` / `u8string()`；供 JSON/UI 显示的相对路径用 `generic_u8string()`（正斜杠）。禁止 `fs::path(std::string)`、`fs::exists(std::string)`、`path.string()`。
-5. **argv 重建**：带路径参数的 EXE 入口必须用 `CommandLineToArgvW(GetCommandLineW())` + `WideCharToMultiByte(CP_UTF8, …)` 重建 UTF-8 argv；exe 目录用 `GetModuleFileNameW`。
-6. **`git status` 必须 `-z`**：非 `-z` 输出会对中文路径做八进制转义、对含空格路径加引号，后续 `git add` 静默失败；暂存删除用 `git add -A`。
-7. **插件导出符号**：解析器/指针/导出器的 `extern "C" CreateXxx()` 必须带 `__declspec(dllexport)`，否则 DLL 零导出、`GetProcAddress` 失败；插件日志走 `plugin_log_sink.h` 的 `NEO_DECLARE_PLUGIN_LOG_SINK`。
-8. **共享头文件类成员变更后全量重建**：Ninja 可能漏检头依赖，旧 obj 按旧 `sizeof` 分配会写越界（表现为关闭时 0xC0000374）。改完必须确认所有 `new Xxx()` 的 TU 都重编，并做冒烟。
-9. **`std::move` 后不得再读被移对象**；Qt 子对象交给父对象析构，不在析构里手动 `delete` 已注册父子关系的成员。
-10. **选项文案不带注释**：GUI 下拉/按钮文本只用简洁功能名，不写 `(git add)` 之类的括号说明。
+4. **UTF-8 路径全链**：Windows 上 `fs::path` ↔ `std::string` 一律 `fsu8::path` / `u8string()`；供 JSON/UI 显示的相对路径用 `generic_u8string()`（正斜杠）。禁止 `fs::path(std::string)`、`fs::exists(std::string)`、`path.string()`；`std::ifstream` / `std::ofstream` 必须传 `fsu8::path(...)`，不能传 UTF-8 `std::string`。
+5. **argv 与 exeDir**：带路径参数的 EXE 入口必须用 `CommandLineToArgvW(GetCommandLineW())` + `WideCharToMultiByte(CP_UTF8, …)` 重建 UTF-8 argv；exe 目录用 `GetModuleFileNameW`；`applicationDirPath` 转字符串必须显式 `.toUtf8()`；`SHGetFolderPathW` 等 W 版本 API 优先，禁止 A 版本路径 API。
+6. **同步失败必须传播**：`stepSyncTarget` / `SyncPolicyExecutor` / 导出器返回失败时，`BuildEngine::build` 必须 `success=false` 并返回非 0；禁止只追加 warning 后继续 `Build completed successfully`。
+7. **回归覆盖**：涉及路径的改动至少验证「中文 runtime 目录 + 中文工作区 + 中文目标目录」的 `exec build --format hmcl`，以及目标不可创建时 exit 1。
+8. **`git status` 必须 `-z`**：非 `-z` 输出会对中文路径做八进制转义、对含空格路径加引号，后续 `git add` 静默失败；暂存删除用 `git add -A`。
+9. **插件导出符号**：解析器/指针/导出器的 `extern "C" CreateXxx()` 必须带 `__declspec(dllexport)`，否则 DLL 零导出、`GetProcAddress` 失败；插件日志走 `plugin_log_sink.h` 的 `NEO_DECLARE_PLUGIN_LOG_SINK`。
+10. **共享头文件类成员变更后全量重建**：Ninja 可能漏检头依赖，旧 obj 按旧 `sizeof` 分配会写越界（表现为关闭时 0xC0000374）。改完必须确认所有 `new Xxx()` 的 TU 都重编，并做冒烟。
+11. **`std::move` 后不得再读被移对象**；Qt 子对象交给父对象析构，不在析构里手动 `delete` 已注册父子关系的成员。
+12. **选项文案不带注释**：GUI 下拉/按钮文本只用简洁功能名，不写 `(git add)` 之类的括号说明。
 
 ## 文档更新规则
 

@@ -99,11 +99,38 @@ TLS initialization failed
 
 ## 症状五：中文/Unicode 路径异常
 
-**日志关键字**：`No mapping for the Unicode character`、退出码 `-1073740791`（0xC0000409）。
+**日志关键字**：`No mapping for the Unicode character`、`TLS initialization failed`（Linux 旧版）、退出码 `-1073740791`（0xC0000409）、`0 files synced` 但 `Build completed successfully`。
 
-原因：旧版本 ANSI argv/路径处理缺陷。
+### 1.0.10 之前
 
-处理：更新到 Runtime ≥ 1.0.3；仍出现时把仓库/实例移到纯英文路径并反馈。
+`SyncPolicyExecutor`、`BuildEngine`、`InstallConfig`、`PluginLoader` 等仍把 UTF-8 路径按 ANSI 构造，且 `stepSyncTarget` 失败只记 warning，导致：
+
+```text
+Target sync complete: copied=0 merged=0 skipped=0
+[*] 0 files synced, 0 failed.
+[+] Build completed successfully.
+[!] Sync to target failed: No mapping for the Unicode character exists in the target multi-byte code page.
+```
+
+### 1.0.10 起
+
+- Runtime 安装目录、工作区、目标实例、插件/配置/指针/导出路径全部 UTF-8；
+- `stepSyncTarget` 失败直接返回非 0：
+  ```text
+  Build failed: 同步目标目录失败
+  ```
+- 中文路径**无需移动**到纯英文目录。
+
+处理：
+
+1. 确认版本：
+   ```powershell
+   .\NeoServerUpdateModpack.exe info version
+   ```
+   完整版本应 ≥ `1.0.10.0.1.16`；
+2. 删除旧 runtime，整目录替换为 1.0.10（不要只替换 exe）；
+3. 重新执行同步，确认日志出现 `Target sync complete` 且 `N files synced, 0 failed`；
+4. 若仍报错，收集 `builder.log`、`info version`、目标路径与完整错误文本反馈。
 
 ## 症状六：HMCL 中没有 NSUM 页面
 

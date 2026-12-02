@@ -43,7 +43,10 @@ Conventional Commits; subject in English, imperative, ≤72 chars; body may expl
 
 - All logs English, no non-ASCII in sources (GUI text excepted);
 - Do not add comments; keep code self-documenting;
-- Windows paths always UTF-8 (`fsu8::path`, `GetModuleFileNameW`, UTF-8 argv);
+- Windows paths always UTF-8: use `fsu8::path` / `u8string()`, never `fs::path(std::string)` or `path.string()`; `std::ifstream`/`std::ofstream` must receive `fsu8::path(...)`, not a UTF-8 `std::string`;
+- `GetModuleFileNameW`, `SHGetFolderPathW`, and other wide APIs are required; `applicationDirPath` must be converted with `.toUtf8()`;
+- Build/export failures must propagate: `stepSyncTarget` / `SyncPolicyExecutor` / exporter failures must set `success=false` and exit non-zero; never continue to `Build completed successfully`;
+- For path changes, verify Chinese runtime + Chinese workspace + Chinese target (`exec build --format hmcl`), and that an uncreatable target exits 1;
 - Plugin factories must be `extern "C"` + `__declspec(dllexport)`;
 - After changing shared class members/interfaces, rebuild every dependent target;
 - Never read moved-from objects; no `std::string`/Qt crossing DLL boundaries without ABI care.
