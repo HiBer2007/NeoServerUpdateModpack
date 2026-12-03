@@ -44,6 +44,13 @@ If automatic update fails, download `NSUM_Runtime_CLI_<version>.zip` manually, p
 - No need to move `H:\\客户端\\...` to an ASCII directory; run one sync after replacing and confirm `Target sync complete` + `N files synced, 0 failed`;
 - If the target cannot be created, 1.0.10 exits 1 with `sync target directory failed`.
 
+## Upgrading to 1.0.13
+
+- Older versions left build leftovers in `%LOCALAPPDATA%\NeoServerUpdateModpack\staging\<branch>` and `cache/repos/<slug>/.minecraft/versions`; 1.0.13 cleans them before and after builds.
+- On the first upgrade, you may remove `staging/` and `cache/repos/*/.minecraft/` once; do not remove `cache/repos` itself.
+- A failed cache fetch/checkout now triggers an automatic re-clone; it exits only when every repository address is unreachable.
+- The full version should be `1.0.13.0.1.19`.
+
 ## bridge updates
 
 1. Download `nsum-bridge-<version>.jar` from the metadata site or GitHub Releases;

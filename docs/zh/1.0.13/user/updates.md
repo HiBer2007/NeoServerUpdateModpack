@@ -43,6 +43,13 @@ NSUM 的版本由 metadata 站点（`https://metadata.hibernet.top`）发布，b
 - 不需要把 `H:\\客户端\\...` 移到英文目录；替换后执行一次同步，确认 `Target sync complete` 与 `N files synced, 0 failed`；
 - 若同步目标不可创建，1.0.10 会返回 exit 1 并报 `同步目标目录失败`。
 
+## 1.0.13 升级注意
+
+- 旧版会在 `%LOCALAPPDATA%\NeoServerUpdateModpack\staging\<branch>` 与 `cache/repos/<slug>/.minecraft/versions` 留下构建残留；1.0.13 起构建前后自动清理。
+- 首次升级可手动删除一次 `staging/` 和 `cache/repos/*/.minecraft/`，不要删 `cache/repos` 本身。
+- 缓存仓库 fetch/checkout 失败会自动重建；只有所有仓库地址都不可达时才退出。
+- 完整版本应为 `1.0.13.0.1.19`。
+
 ## bridge 更新
 
 1. 从 metadata 站点或 GitHub Release 下载 `nsum-bridge-<版本>.jar`；

@@ -71,13 +71,27 @@ flowchart LR
 
 ## Data directories
 
-| Directory | Content |
-|---|---|
-| `.hmcl/nsum/runtime/` | Runtime |
-| `.hmcl/nsum/repos/` | Cloned repositories |
-| `.hmcl/nsum/cache/files/` | Embedded file cache (SHA-256) |
-| `.minecraft/versions/.cache/` | Build-side pointer cache (SHA-256) |
-| `config/history/` | GUI history and remote cache |
+The Runtime user-data root on Windows is chosen by `NeoBuild::getAppDataDir()`:
+
+```text
+%LOCALAPPDATA%\NeoServerUpdateModpack
+```
+
+On Linux it is `$XDG_DATA_HOME/NeoServerUpdateModpack` (fallback `~/.local/share/NeoServerUpdateModpack`).
+
+| Directory | Content | Lifecycle |
+|---|---|---|
+| `.hmcl/nsum/runtime/` | Runtime installation | replace the whole directory on upgrade |
+| `<appdata>/cache/repos/<slug>/` | Git repository cache | persistent; `git clean -fdx` after fetch/reset; re-cloned when invalid |
+| `<appdata>/cache/<sha256>` | Pointer download content cache | persistent; SHA-256 addressed |
+| `<appdata>/staging/<branch>/` | Build staging | transient; wiped before builds and deleted afterwards since 1.0.13 |
+| `<runtime>/stores/mods/` | MCLHR content store | persistent cache; pruned to the current instance mods since 1.0.11 |
+| `.hmcl/nsum/cache/files/` | bridge embedded-file cache | persistent on the HMCL side |
+| `config/history/` | GUI history and remote cache | persistent |
+
+**Ownership**: `cache/repos`, `staging`, and `stores` are chosen and created by the **NSUM Runtime**. The bridge only reads/mirrors `cache/repos` for branch inspection and passes `--repo`/`--modpack`/`--git-branch`/`--export`; it does not choose these roots.
+
+**Why LocalAppData instead of `%TEMP%`**: `cache/repos` must survive reboots to avoid re-cloning hundreds of MB; `%TEMP%` may be purged by disk cleanup or reboot. `staging` is transient and is deleted after each build since 1.0.13, so its location no longer causes accumulation. For manual cleanup, remove `staging/` and `<slug>/.minecraft/`; keep the other persistent cache directories.
 
 ## Key constraints
 

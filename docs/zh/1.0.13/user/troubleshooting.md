@@ -166,13 +166,49 @@ Target sync complete: ... restored=N
 2. 正常执行一次同步即可自动清理；若该文件不是硬链接（被旧工具复制过），首次可手动删除目标 `mods/<name>.jar` 与 store 中同名内容；
 3. 不要再通过清空 `.NSUM/hashes.json` 来“修复”，那会让旧文件被误判为自定义 mod。
 
-## 症状七：HMCL 中没有 NSUM 页面
+## 症状七：磁盘占用持续增长 / 旧 jar 留在缓存
+
+**目录**：
+
+```text
+%LOCALAPPDATA%\NeoServerUpdateModpack\staging\<branch>\
+%LOCALAPPDATA%\NeoServerUpdateModpack\cache\repos\<slug>\.minecraft\versions\
+```
+
+**原因**（1.0.13 前）：
+
+- staging 只在下次构建前清理，构建结束后不删除；多个 branch 各留一份；
+- 缓存仓库只 `git reset --hard`，未跟踪的 `.minecraft/` 不会被清掉；
+- 清理失败只记 warning，旧内容仍可能被构建。
+
+**1.0.13 起**：
+
+- 构建前强制清空 staging，失败即中止；
+- HMCL 同步构建结束删除 staging；CLI 构建/导出用作用域守卫清理；
+- 缓存仓库构建前后各执行 `git clean -fdx`；
+- 日志：
+  ```text
+  BuildEngine: cleaned output dir ...\staging\<branch>
+  BuildEngine: removed staging dir ...\staging\<branch>
+  ```
+- 正常构建不应再留下 `staging/<branch>`。
+
+**一次性清理旧残留**：
+
+```powershell
+Remove-Item "$env:LOCALAPPDATA\NeoServerUpdateModpack\staging" -Recurse -Force
+Remove-Item "$env:LOCALAPPDATA\NeoServerUpdateModpack\cache\repos\*\.minecraft" -Recurse -Force
+```
+
+`cache/repos` 本身请保留；只有其下的 `.minecraft` 构建残留需要清理。
+
+## 症状八：HMCL 中没有 NSUM 页面
 
 - 确认 `mods/nsum-bridge-*.jar` 存在且未被禁用；
 - 确认 HMCL 版本满足 bridge 要求；
 - 查看 HMCL 日志中 bridge 加载错误（缺少 FLF API 依赖）。
 
-## 症状八：内置 Git 不可用
+## 症状九：内置 Git 不可用
 
 ```powershell
 .\NeoServerUpdateModpack.exe info git
@@ -181,7 +217,7 @@ Target sync complete: ... restored=N
 
 若仍失败，检查 `install.conf` 的 `git_path`，或安装系统 Git 作为兜底。
 
-## 症状九：MCLHR 投影失败
+## 症状十：MCLHR 投影失败
 
 **日志关键字**：`mclhr`、`mc mods sync`。
 

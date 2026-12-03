@@ -156,13 +156,49 @@ Fix:
 2. Run one sync; cleanup is automatic. If the file was copied (not hardlinked) by an older tool, manually delete the target `mods/<name>.jar` and the store copy once;
 3. Do not clear `.NSUM/hashes.json` as a workaround — that makes old files look like custom mods.
 
-## Symptom 7: no NSUM page in HMCL
+## Symptom 7: disk usage keeps growing / old jars remain in caches
+
+**Directories**:
+
+```text
+%LOCALAPPDATA%\NeoServerUpdateModpack\staging\<branch>\
+%LOCALAPPDATA%\NeoServerUpdateModpack\cache\repos\<slug>\.minecraft\versions\
+```
+
+**Cause (before 1.0.13)**:
+
+- staging was cleaned only before the next build and never after; one directory per branch remained;
+- the cache repository only ran `git reset --hard`; untracked `.minecraft/` was not removed;
+- cleanup failures only logged a warning, so old content could still be built.
+
+**Since 1.0.13**:
+
+- staging is force-wiped before each build and a failure aborts;
+- HMCL sync builds delete staging when done; CLI build/export cleans it with a scope guard;
+- the cache repository runs `git clean -fdx` before and after builds;
+- logs:
+  ```text
+  BuildEngine: cleaned output dir ...\staging\<branch>
+  BuildEngine: removed staging dir ...\staging\<branch>
+  ```
+- a normal build should leave no `staging/<branch>`.
+
+**One-time cleanup of old leftovers**:
+
+```powershell
+Remove-Item "$env:LOCALAPPDATA\NeoServerUpdateModpack\staging" -Recurse -Force
+Remove-Item "$env:LOCALAPPDATA\NeoServerUpdateModpack\cache\repos\*\.minecraft" -Recurse -Force
+```
+
+Keep `cache/repos` itself; only its `.minecraft` build leftovers need removal.
+
+## Symptom 8: no NSUM page in HMCL
 
 - Confirm `mods/nsum-bridge-*.jar` exists and is enabled;
 - Confirm the HMCL version meets bridge requirements;
 - Check the HMCL log for bridge load errors (missing FLF API dependencies).
 
-## Symptom 8: bundled Git unavailable
+## Symptom 9: bundled Git unavailable
 
 ```powershell
 .\NeoServerUpdateModpack.exe info git
@@ -171,7 +207,7 @@ Fix:
 
 If it still fails, check `git_path` in `install.conf`, or install system Git as a fallback.
 
-## Symptom 9: MCLHR projection fails
+## Symptom 10: MCLHR projection fails
 
 **Log keywords**: `mclhr`, `mc mods sync`.
 

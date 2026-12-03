@@ -70,13 +70,27 @@ flowchart LR
 
 ## 数据目录
 
-| 目录 | 内容 |
-|---|---|
-| `.hmcl/nsum/runtime/` | Runtime |
-| `.hmcl/nsum/repos/` | 克隆的仓库 |
-| `.hmcl/nsum/cache/files/` | 内嵌文件缓存（SHA-256） |
-| `.minecraft/versions/.cache/` | 构建侧指针缓存（SHA-256） |
-| `config/history/` | GUI 历史与远程缓存 |
+Windows 的 Runtime 用户数据根由 `NeoBuild::getAppDataDir()` 决定：
+
+```text
+%LOCALAPPDATA%\NeoServerUpdateModpack
+```
+
+Linux 为 `$XDG_DATA_HOME/NeoServerUpdateModpack`（未设置时 `~/.local/share/NeoServerUpdateModpack`）。
+
+| 目录 | 内容 | 生命周期 |
+|---|---|---|
+| `.hmcl/nsum/runtime/` | Runtime 安装 | 版本更新时整目录替换 |
+| `<appdata>/cache/repos/<slug>/` | Git 仓库缓存 | 持久；fetch + reset 后 `git clean -fdx`；失效时自动重新 clone |
+| `<appdata>/cache/<sha256>` | 指针下载内容缓存 | 持久；按 SHA-256 内容寻址 |
+| `<appdata>/staging/<branch>/` | 构建暂存目录 | 瞬态；1.0.13 起构建前清空，构建结束删除 |
+| `<runtime>/stores/mods/` | MCLHR 内容仓 | 持久缓存；1.0.11 起每次构建按当前实例 mods 剪除 |
+| `.hmcl/nsum/cache/files/` | bridge 内嵌文件缓存 | HMCL 侧持久缓存 |
+| `config/history/` | GUI 历史与远程缓存 | 持久 |
+
+**归属**：`cache/repos`、`staging`、`stores` 由 **NSUM Runtime** 选择和创建；bridge 只读取/镜像 `cache/repos` 做分支探测，并传入 `--repo`/`--modpack`/`--git-branch`/`--export`，不决定这些根目录。
+
+**为什么用 LocalAppData 而不是 `%TEMP%`**：`cache/repos` 需要跨重启保留，避免每次重新 clone 几百 MB；`%TEMP%` 可能被磁盘清理或重启删除。`staging` 只是中间产物，1.0.13 起构建结束即删除，因此位置不再导致累积。若手工清理，只需删除 `staging/` 与对应 `cache/repos/<slug>/.minecraft/`，不要删除 `cache/repos` 以外的持久缓存目录。
 
 ## 关键约束
 
