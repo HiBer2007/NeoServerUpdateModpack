@@ -2266,48 +2266,56 @@ std::string CliDispatcher::ensureRepoCloned(const std::string& repoUrl,
         return {};
     }
 
-    bool isRepo = gitOps.isGitRepository(workDir);
-
-    if (!isRepo) {
+    auto cloneFresh = [&]() -> bool {
         const auto candidates = orderedRepoCandidates(repoUrl, repoPreference_, gitOps,
             repoProbeTimeoutMs_);
         CliOutput::info("Cloning repository: " + repoUrl);
         std::string lastError;
-        bool cloned = false;
         for (const auto& candidate : candidates) {
-            if (cancelToken_.is_cancelled()) return {};
+            if (cancelToken_.is_cancelled()) return false;
             CliOutput::info("Trying repository address: " + candidate);
             std::error_code ec;
             fs::remove_all(fs::u8path(workDir), ec);
             auto result = gitOps.clone(candidate, workDir, repoCloneTimeoutMs_);
             if (result.exitCode == 0) {
-                cloned = true;
                 if (candidate != repoUrl) {
                     CliOutput::warning("Primary repository address failed, using: " + candidate);
                 }
-                break;
+                CliOutput::success("Repository cloned.");
+                return true;
             }
             lastError = result.stderrOutput;
             if (lastError.find("detected dubious ownership") != std::string::npos) {
                 CliOutput::warning("Source repository ownership is dubious (untrusted repository).");
                 CliOutput::error("Run 'exec repo-trust --repo <path>' to trust it, then retry.");
                 CLogger::Error("Dubious ownership detected for source of {}", repoUrl);
-                return {};
+                return false;
             }
             CliOutput::warning("Address failed: " + candidate + " (" + lastError + ")");
         }
-        if (!cloned) {
-            CliOutput::error("Failed to clone repository: " + lastError);
-            CLogger::Error("Clone failed for {}: {}", repoUrl, lastError);
-            return {};
-        }
-        CliOutput::success("Repository cloned.");
+        CliOutput::error("Failed to clone repository: " + lastError);
+        CLogger::Error("Clone failed for {}: {}", repoUrl, lastError);
+        return false;
+    };
+
+    bool freshClone = false;
+    bool isRepo = gitOps.isGitRepository(workDir);
+
+    if (!isRepo) {
+        if (!cloneFresh()) return {};
+        freshClone = true;
     } else {
         CliOutput::info("Fetching latest changes...");
         if (cancelToken_.is_cancelled()) return {};
         auto result = gitOps.fetch(workDir);
         if (result.exitCode != 0) {
-            CliOutput::warning("Failed to fetch: " + result.stderrOutput);
+            CliOutput::warning("Cache fetch failed: " + result.stderrOutput);
+            CliOutput::warning("Cache is stale or broken; rebuilding it from scratch.");
+            CLogger::Warn(
+                "Cache repository fetch failed, re-cloning instead of using stale cache: {}",
+                workDir);
+            if (!cloneFresh()) return {};
+            freshClone = true;
         }
     }
 
@@ -2316,8 +2324,22 @@ std::string CliDispatcher::ensureRepoCloned(const std::string& repoUrl,
         if (cancelToken_.is_cancelled()) return {};
         auto result = gitOps.checkout(workDir, gitBranch);
         if (result.exitCode != 0) {
-            CliOutput::error("Failed to checkout branch " + gitBranch + ": " + result.stderrOutput);
-            return {};
+            CliOutput::warning("Checkout failed: " + result.stderrOutput);
+            if (!freshClone) {
+                CliOutput::warning("Cache checkout failed; rebuilding the cache from scratch.");
+                CLogger::Warn(
+                    "Cache checkout failed, re-cloning instead of failing permanently: {}",
+                    workDir);
+                if (!cloneFresh()) return {};
+                freshClone = true;
+                if (cancelToken_.is_cancelled()) return {};
+                result = gitOps.checkout(workDir, gitBranch);
+            }
+            if (result.exitCode != 0) {
+                CliOutput::error("Failed to checkout branch " + gitBranch + ": "
+                    + result.stderrOutput);
+                return {};
+            }
         }
     }
 
