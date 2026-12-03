@@ -38,7 +38,42 @@ BuildEngine::BuildEngine()
 {
 }
 
-BuildEngine::~BuildEngine() = default;
+BuildEngine::~BuildEngine()
+{
+    std::error_code ec;
+    if (!targetDir_.empty() && !outputDir_.empty()) {
+        const fs::path output = fsu8::path(outputDir_);
+        const fs::path stagingRoot = fsu8::path(cacheDir_).parent_path() / "staging";
+        const fs::path rel = fs::relative(output, stagingRoot, ec);
+        if (!ec && !rel.empty() && rel.u8string().rfind("..", 0) != 0) {
+            ec.clear();
+            fs::remove_all(output, ec);
+            if (!ec) {
+                CLogger::Info("BuildEngine: removed staging dir {}", outputDir_);
+            } else {
+                CLogger::Warn("BuildEngine: cannot remove staging dir {}: {}",
+                    outputDir_, ec.message());
+            }
+        }
+    }
+
+    // Cache repositories are disposable. Remove build leftovers (for example an
+    // accidentally generated .minecraft/versions) after the build as well, so
+    // they cannot be picked up by the next build.
+    if (!workspacePath_.empty() && git_) {
+        const std::string cacheRoot = NeoBuild::getCacheDir();
+        const bool isCacheRepo = !cacheRoot.empty()
+            && workspacePath_.rfind(cacheRoot, 0) == 0;
+        if (isCacheRepo) {
+            auto clean = git_->cleanUntracked(workspacePath_, true);
+            if (clean.exitCode != 0) {
+                CLogger::Warn(
+                    "BuildEngine: post-build cache clean failed (exit {}): {}",
+                    clean.exitCode, clean.stderrOutput);
+            }
+        }
+    }
+}
 
 void BuildEngine::setGitPath(const std::string& path)
 {
@@ -250,7 +285,12 @@ BuildResult BuildEngine::build(const std::string& branchName,
 
         reportProgress("merge", 25, "Merging parent branches...", progress);
         if (!stepMergeBranches(branchName)) {
-            result.warnings.push_back("Branch merge had issues");
+            result.errorMessage = "清理/合并构建目录失败";
+            result.success = false;
+            result.failedFiles += 1;
+            result.warnings.push_back("Branch merge failed");
+            CLogger::Error("Build aborted: branch merge failed");
+            return result;
         }
         if (cancelled()) {
             result.errorMessage = "构建已取消";
@@ -470,13 +510,18 @@ bool BuildEngine::stepMergeBranches(const std::string& targetBranch)
         {
             std::error_code wipeEc;
             fs::remove_all(outputDir_, wipeEc);
+            if (wipeEc) {
+                CLogger::Error("BuildEngine: cannot clean output dir {}: {}",
+                    outputDir_, wipeEc.message());
+                return false;
+            }
             fs::create_directories(fsu8::path(outputDir_), wipeEc);
             if (wipeEc) {
-                CLogger::Warn("BuildEngine: cannot clean output dir {}: {}",
+                CLogger::Error("BuildEngine: cannot create output dir {}: {}",
                     outputDir_, wipeEc.message());
-            } else {
-                CLogger::Info("BuildEngine: cleaned output dir {}", outputDir_);
+                return false;
             }
+            CLogger::Info("BuildEngine: cleaned output dir {}", outputDir_);
         }
 
         std::vector<BranchLayer> layers;

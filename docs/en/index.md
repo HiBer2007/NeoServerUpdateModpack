@@ -10,7 +10,8 @@ updated: 2026-11-28
 
 Choose a version:
 
-- [1.0.12 (latest)](./1.0.12/index.md)
+- [1.0.13 (latest)](./1.0.13/index.md)
+- [1.0.12](./1.0.12/index.md)
 - [1.0.11](./1.0.11/index.md)
 - [1.0.10](./1.0.10/index.md)
 - [1.0.9](./1.0.9/index.md)

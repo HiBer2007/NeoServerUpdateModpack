@@ -107,6 +107,22 @@ std::string sha256HexOfFile(const fs::path& path)
 ///   - 同一 jar 被多个分支/实例使用时只占一份磁盘空间；
 ///   - 仓目录作为 MCLHR 的 store，可被 `mclhr mc mods sync` 直接物化/聚合；
 ///   - 同时写 <实例>/.mclhr/mods.json，声明 store 来源与链接模式。
+std::string stagingPathOf(const NeoCore::BuildTarget& target)
+{
+    if (!target.staging_dir.empty()) return target.staging_dir;
+    return (fsu8::path(target.cache_dir).parent_path()
+        / "staging" / fsu8::path(target.branch)).u8string();
+}
+
+struct StagingCleanup {
+    std::string dir;
+    ~StagingCleanup()
+    {
+        if (dir.empty()) return;
+        std::error_code ec;
+        fs::remove_all(fsu8::path(dir), ec);
+    }
+};
 void applyMclhrStore(const std::string& outputDir)
 {
     fs::path out = fs::u8path(outputDir);
@@ -2455,6 +2471,8 @@ target.metadata.extra["git_commit"] = gitHeadOf(workDir, gitPath_);
         target.output_path = (fs::u8path(workDir) / ".minecraft" / "versions").u8string();
     }
 
+    StagingCleanup stagingCleanup{stagingPathOf(target)};
+
     CliBuildProgress progress(&cancelToken_);
     CliOutput::info("Starting build...");
     auto result = plugin->build_modpack(target, &progress, &cancelToken_);
@@ -2590,6 +2608,8 @@ int CliDispatcher::cmdExport(const CliCommand& cmd)
         } else {
             target.output_path = (fs::u8path(workDir) / ".minecraft" / "versions").u8string();
         }
+
+        StagingCleanup stagingCleanup{stagingPathOf(target)};
 
         CliBuildProgress progress(&cancelToken_);
         CliOutput::info("Building before export...");
