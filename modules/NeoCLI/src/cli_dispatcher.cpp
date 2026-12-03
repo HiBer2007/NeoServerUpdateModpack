@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <functional>
 #include <regex>
+#include <unordered_set>
 #include <cctype>
 #include <QDateTime>
 #include <cstdlib>
@@ -124,6 +125,7 @@ void applyMclhrStore(const std::string& outputDir)
     int linked = 0;
     int copied = 0;
     int skipped = 0;
+    std::unordered_set<std::string> expectedStoreNames;
     for (auto it = fs::recursive_directory_iterator(mods);
          it != fs::recursive_directory_iterator(); ++it) {
         if (!it->is_regular_file()) {
@@ -138,8 +140,10 @@ void applyMclhrStore(const std::string& outputDir)
             ++skipped;
             continue;
         }
-        const fs::path stored = store / fs::u8path(
-            source.stem().u8string() + "_" + sha.substr(0, 16) + ".jar");
+        const std::string storedName =
+            source.stem().u8string() + "_" + sha.substr(0, 16) + ".jar";
+        expectedStoreNames.insert(storedName);
+        const fs::path stored = store / fs::u8path(storedName);
         if (!fs::is_regular_file(stored)) {
             std::error_code copyEc;
             fs::copy_file(fsu8::path(source), fsu8::path(stored), fs::copy_options::overwrite_existing, copyEc);
@@ -178,10 +182,27 @@ void applyMclhrStore(const std::string& outputDir)
         }
     }
 
+    int pruned = 0;
+    std::error_code pruneEc;
+    for (auto it = fs::directory_iterator(store, pruneEc);
+         !pruneEc && it != fs::directory_iterator(); it.increment(pruneEc)) {
+        if (!it->is_regular_file()) continue;
+        const std::string storeName = it->path().filename().u8string();
+        if (storeName.size() < 4
+            || storeName.compare(storeName.size() - 4, 4, ".jar") != 0) {
+            continue;
+        }
+        if (expectedStoreNames.count(storeName)) continue;
+        std::error_code removeEc;
+        fs::remove(it->path(), removeEc);
+        if (!removeEc) ++pruned;
+    }
+
     NeoCLI::CliOutput::info("[mclhr] mods store: " + store.u8string());
     NeoCLI::CliOutput::info("[mclhr] jars linked=" + std::to_string(linked)
         + " copied-to-store=" + std::to_string(copied)
-        + " skipped=" + std::to_string(skipped));
+        + " skipped=" + std::to_string(skipped)
+        + " pruned-stale=" + std::to_string(pruned));
 }
 
 } // namespace

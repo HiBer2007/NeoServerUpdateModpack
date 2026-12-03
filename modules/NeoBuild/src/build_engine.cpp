@@ -362,6 +362,16 @@ bool BuildEngine::stepCloneOrFetch()
             }
             auto fetchResult = git_->fetch(workspacePath_);
             if (fetchResult.exitCode != 0) {
+                const std::string cacheRoot = NeoBuild::getCacheDir();
+                const bool isCacheRepo = !cacheRoot.empty()
+                    && workspacePath_.rfind(cacheRoot, 0) == 0;
+                if (isCacheRepo) {
+                    CLogger::Error(
+                        "Git fetch failed for cache repository (exit {}): {}; "
+                        "refusing to build from stale cache",
+                        fetchResult.exitCode, fetchResult.stderrOutput);
+                    return false;
+                }
                 CLogger::Warn("Git fetch failed (exit {}), using local workspace: {}",
                     fetchResult.exitCode, workspacePath_);
                 return true;
@@ -408,11 +418,36 @@ bool BuildEngine::stepCheckout(const std::string& branch)
                 if (sync.exitCode == 0) {
                     CLogger::Info("Working tree synced to {} ({})", remoteRef,
                         isCacheRepo ? "reset --hard" : "merge --ff-only");
+                    if (isCacheRepo) {
+                        auto clean = git_->cleanUntracked(workspacePath_, true);
+                        if (clean.exitCode == 0) {
+                            CLogger::Info(
+                                "Cache working tree cleaned of untracked/ignored leftovers");
+                        } else {
+                            CLogger::Error(
+                                "Cache working tree clean failed (exit {}): {}",
+                                clean.exitCode, clean.stderrOutput);
+                            return false;
+                        }
+                    }
                 } else {
+                    if (isCacheRepo) {
+                        CLogger::Error(
+                            "Working tree sync to {} failed: {}; "
+                            "refusing to build from stale cache",
+                            remoteRef, sync.stderrOutput);
+                        return false;
+                    }
                     CLogger::Warn("Working tree sync to {} failed: {}",
                         remoteRef, sync.stderrOutput);
                 }
             } else {
+                if (isCacheRepo) {
+                    CLogger::Error(
+                        "No remote-tracking ref {}; refusing to build from stale cache",
+                        remoteRef);
+                    return false;
+                }
                 CLogger::Warn(
                     "No remote-tracking ref {} (using local HEAD)", remoteRef);
             }

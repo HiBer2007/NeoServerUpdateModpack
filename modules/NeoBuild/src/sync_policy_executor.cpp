@@ -251,6 +251,40 @@ struct ExecutorImpl {
         return fs::is_regular_file(fsu8::path(targetDir) / fsu8::path(rel));
     }
 
+    // 旧版把目标 mods 硬链接进 <runtime>/stores/mods。若目标文件与 store
+    // 中的对应内容仍是同一个文件（硬链接），说明它来自共享内容仓，而不是
+    // 用户后来放进 mods 的自定义模组；仓库里已删除时必须删除，不能
+    // harvest 成 custom 再 restore，否则会被“缓存复活”。
+    bool targetIsStoreHardlink(const std::string& targetPath,
+        const std::string& name) const
+    {
+        const std::string sha = computeSha256(targetPath);
+        if (sha.size() < 16) return false;
+
+        const fs::path store = fsu8::path(
+            QCoreApplication::applicationDirPath().toUtf8().toStdString())
+            / "stores" / "mods";
+        const fs::path candidate = store / fsu8::path(
+            fsu8::path(name).stem().u8string() + "_" + sha.substr(0, 16) + ".jar");
+        std::error_code ec;
+        if (!fs::is_regular_file(candidate, ec) || ec) return false;
+        ec.clear();
+        const bool same = fs::equivalent(
+            fsu8::path(targetPath), candidate, ec);
+        return !ec && same;
+    }
+
+    void pruneStaleHashes()
+    {
+        for (auto it = hashes.begin(); it != hashes.end();) {
+            if (!sourceFiles.count(it->first) && !targetExists(it->first)) {
+                it = hashes.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+
     bool copyIfNeeded(const std::string& rel, bool overwrite)
     {
         std::string srcPath = (fsu8::path(sourceDir) / fsu8::path(rel)).u8string();
@@ -560,6 +594,22 @@ struct ExecutorImpl {
                     continue;
                 }
 
+                if (targetIsStoreHardlink(entry.path().u8string(), name)) {
+                    std::error_code r;
+                    fs::remove(entry.path(), r);
+                    if (r) {
+                        result.warnings.push_back(
+                            "Sync failed (stale store mod cleanup): " + name);
+                    } else {
+                        hashes.erase(relInTarget);
+                        ++result.deletedFiles;
+                        CLogger::Info(
+                            "SyncPolicyExecutor: removed stale store mod {} "
+                            "(no longer in repo)", name);
+                    }
+                    continue;
+                }
+
                 std::error_code r;
                 fs::rename(entry.path(), fsu8::path(libPath), r);
                 if (r) {
@@ -740,6 +790,7 @@ struct ExecutorImpl {
             runModsMirror();
         }
 
+        pruneStaleHashes();
         saveHashes();
     }
 };

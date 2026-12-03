@@ -109,6 +109,20 @@ GitResult GitOperations::resetHard(const std::string& repoDir, const std::string
     return r;
 }
 
+GitResult GitOperations::cleanUntracked(const std::string& repoDir, bool includeIgnored)
+{
+    CLogger::Info("GitOperations: cleaning untracked files in {} (ignored={})",
+        repoDir, includeIgnored);
+    std::vector<std::string> args = { "clean", "-f", "-d" };
+    if (includeIgnored) args.push_back("-x");
+    GitResult r = execute(args, repoDir, 60000);
+    if (r.errorCode != NeoCore::ErrorCode::Success) {
+        lastError_ = NeoCore::AnalyzeGitError(r.stderrOutput);
+        CLogger::Warn("GitOperations: clean failed: {}", lastError_);
+    }
+    return r;
+}
+
 GitResult GitOperations::mergeFfOnly(const std::string& repoDir, const std::string& ref)
 {
     CLogger::Info("GitOperations: merge --ff-only {} in {}", ref, repoDir);

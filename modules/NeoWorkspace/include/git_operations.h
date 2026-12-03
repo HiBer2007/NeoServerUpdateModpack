@@ -31,6 +31,7 @@ public:
     //   mergeFfOnly → merge --ff-only <ref>    （用户仓库，不破坏改动）
     GitResult refExists(const std::string& repoDir, const std::string& ref);
     GitResult resetHard(const std::string& repoDir, const std::string& ref);
+    GitResult cleanUntracked(const std::string& repoDir, bool includeIgnored = false);
     GitResult mergeFfOnly(const std::string& repoDir, const std::string& ref);
     GitResult createBranch(const std::string& repoDir, const std::string& branch,
         const std::string& baseBranch = "");
