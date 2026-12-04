@@ -2468,7 +2468,7 @@ target.metadata.extra["git_commit"] = gitHeadOf(workDir, gitPath_);
             return 1;
         }
     } else {
-        target.output_path = (fs::u8path(workDir) / ".minecraft" / "versions").u8string();
+        target.output_path = stagingPathOf(target);
     }
 
     StagingCleanup stagingCleanup{stagingPathOf(target)};
@@ -2606,7 +2606,7 @@ int CliDispatcher::cmdExport(const CliCommand& cmd)
                 return 1;
             }
         } else {
-            target.output_path = (fs::u8path(workDir) / ".minecraft" / "versions").u8string();
+            target.output_path = stagingPathOf(target);
         }
 
         StagingCleanup stagingCleanup{stagingPathOf(target)};
